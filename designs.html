@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Three first-screen designs · Learning languages</title>
+    <title>First-screen designs · Learning languages</title>
     <style>
       body {
         margin: 0;
@@ -148,26 +148,124 @@
         height: 145px;
         display: block;
       }
-      #first-move .fm .unit canvas {
-        display: none;
-      }
       #first-move .magnets {
-        --paper: #e2edef;
+        --bw: 92px;
+        --bh: 49px;
+      }
+      .fridge {
+        position: relative;
+        max-width: 440px;
+        background: #485955;
+        padding: 2px 3px 4px;
+        border-radius: 17px 17px 8px 8px;
+        box-shadow: 3px 5px 8px #162c2a22;
+      }
+      .fridge::before {
+        content: '';
+        position: absolute;
+        inset: 12px;
+        background: repeating-linear-gradient(to bottom, #dadad8 0 29%, #aaa 29% 30%, #efefed 30% 31%);
+        pointer-events: none;
+      }
+
+      #first-move .magnets .worktop {
+        position: relative;
+        transform-origin: right center;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+        background: linear-gradient(99deg, #90afa9, #c2d7cf 4%, #e0eae2 36%, #bdd5cb 91%, #9fbdb3);
+        box-shadow: inset 2px 2px 3px #ffffffbb, inset -2px -2px 3px #466b645e;
+      }
+
+      .magnets .worktop::before {
+        content: '';
+        position: absolute;
+        left: 15px;
+        width: 11px;
+        border: 1px solid #72807c;
+        border-radius: 4px;
+        background: linear-gradient(
+          90deg,
+          #626f6e,
+          #d7e2df 24%,
+          #fff 42%,
+          #c6cfce 65%,
+          #778681 94%
+        );
+        box-shadow:
+          3px 3px 3px #344c4766,
+          inset 0 2px 1px #fff,
+          inset 0 -3px 2px #53615d;
+      }
+
+      #first-move .magnets .worktop {
+        border-radius: 15px 15px 6px 6px;
+        min-height: 338px;
+        padding: 32px 19px 125px 47px;
+        display: block;
+      }
+      .magnets .worktop::before {
+        height: 87px;
+        top: 11px;
       }
       #first-move .magnets .unit {
-        border: 1px solid #69828a;
-        box-shadow: 0 3px 0 #829ba0;
+        background: #fffffb;
+        color: #20221f;
+        font:
+          500 20px/1 Georgia,
+          serif;
+        border: 1px solid #c6c6b8;
+        box-shadow: 0 2px 0 #51594f, 1px 3px 3px #31453d40;
       }
-      #first-move .magnets .op {
-        background: #3456b7;
-        color: white;
-        border-color: #26459a;
-        box-shadow: 0 3px 0 #223775;
+      #first-move .magnets .unit.empty {
+        background: #ffffff26;
+        box-shadow: none;
+        border: 1px dashed #5d7b70;
+        color: #314c43;
+        font: 500 12px system-ui;
       }
       #first-move .magnets .holes i {
-        border-radius: 50%;
-        width: 30px;
-        height: 26px;
+        width: 31px;
+        height: 15px;
+        font: 10px/1 system-ui;
+        border: 1px solid #b0b4a9;
+        color: #40483e;
+        background: #f0f1e8;
+      }
+      #first-move .magnets .loose {
+        margin-top: 42px;
+        padding-left: 9px;
+        gap: 13px;
+      }
+      #first-move .magnets .scene {
+        position: absolute;
+        bottom: 17px;
+        right: 25px;
+        width: 150px;
+        background: #fff;
+        rotate: 4deg;
+        padding: 10px 4px 6px;
+        box-shadow: 1px 2px 4px #38544355;
+      }
+      #first-move .magnets .scene::before {
+        content: '';
+        position: absolute;
+        top: -4px;
+        left: calc(50% - 18px);
+        width: 36px;
+        height: 8px;
+        border: 1px solid #676e6a;
+        background: linear-gradient(#e0e5e3, #a2aaa6);
+        box-shadow: 0 2px 2px #38443c55;
+      }
+      #first-move .magnets .actor {
+        height: 104px;
+      }
+      #first-move .magnets .unit.hot {
+        background: #e8fff1a8;
+        outline: 2px solid #417460;
+        outline-offset: -2px;
       }
       #first-move .paper {
         --paper: #f0f3f5;
@@ -210,48 +308,6 @@
         gap: 16px;
         margin-top: 30px;
       }
-      #first-move .cards {
-        --bw: 95px;
-        --bh: 108px;
-      }
-      #first-move .cards .worktop {
-        display: block;
-      }
-      #first-move .cards .scene {
-        display: none;
-      }
-      #first-move .cards .unit {
-        border: 1.5px solid #374962;
-        background: #f8fbff;
-        font-size: 16px;
-        justify-content: flex-end;
-        gap: 5px;
-        padding-bottom: 8px;
-      }
-      #first-move .cards .op {
-        background: #eff1ff;
-      }
-      #first-move .cards .holes {
-        align-self: stretch;
-        flex: 1;
-        align-items: center;
-        justify-content: center;
-      }
-      #first-move .cards .holes i {
-        border-radius: 50%;
-        height: 30px;
-      }
-      #first-move .cards .empty {
-        justify-content: center;
-      }
-      #first-move .cards .unit canvas {
-        display: block;
-        width: 100%;
-        height: 64px;
-      }
-      #first-move .cards .loose {
-        margin-top: 14px;
-      }
       #first-move .fm .holding {
         opacity: 0.18;
       }
@@ -274,40 +330,299 @@
           gap: 5px;
         }
       }
+      @media (max-width: 550px) {
+        #first-move .magnets {
+          --bw: clamp(69px, 21vw, 90px);
+        }
+        #first-move .magnets .worktop {
+          min-height: 265px;
+          padding: 23px 10px 106px 38px;
+        }
+
+        .magnets .worktop::before {
+          left: 10px;
+        }
+        #first-move .magnets .loose {
+          margin-top: 24px;
+          padding-left: 5px;
+        }
+        #first-move .magnets .scene {
+          width: 125px;
+          justify-self: end;
+          margin-right: 8px;
+        }
+        #first-move .magnets .actor {
+          height: 92px;
+        }
+      }
+      #first-move .magnets .row {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, var(--bw)));
+        grid-template-rows: var(--bh);
+        align-content: center;
+      }
+      #first-move .magnets .row > .unit {
+        grid-row: 1;
+        width: 100%;
+        min-width: 0;
+      }
+      #first-move .magnets .row {
+        column-gap: 5px;
+      }
+      #first-move .magnets .loose {
+        position: relative;
+        min-height: 84px;
+        padding: 12px 0;
+        margin-top: 24px;
+      }
+      #first-move .magnets .loose.returning {
+        background: #ffffff30;
+        outline: 1.5px dashed #41685a;
+        outline-offset: 3px;
+      }
+      #first-move .magnets .loose.returning::before {
+        content: 'Drop back here';
+        position: absolute;
+        bottom: 100%;
+        left: 0;
+        padding: 0 4px;
+        background: #d1dfd5;
+        color: #2d4b3e;
+        font: 600 12px/1.35 system-ui;
+      }
+      #first-move .magnets .row > .unit.in-hand {
+        width: var(--bw);
+      }
+      .footnote {
+        position: absolute;
+        bottom: 20px;
+        left: clamp(38px, 6vw, 47px);
+        right: min(45%, 190px);
+      }
+      .comment {
+        color: #263d33;
+        font: 500 14px/1.3 system-ui;
+        margin: 6px 0 0;
+        min-height: 2.6em;
+      }
+      .footnote .reset {
+        border: 0;
+        background: none;
+        color: #223a31;
+        font: 600 14px/1 system-ui;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        min-height: 44px;
+        padding: 0 7px;
+        cursor: pointer;
+      }
+      #first-move .magnets {
+        --bh: 80px;
+      }
+      #first-move .magnets .worktop .loose {
+        position: relative;
+        display: block;
+        min-height: 188px;
+        margin-top: 0;
+      }
+      #first-move .magnets .loose > .unit {
+        position: absolute;
+        width: var(--bw);
+        max-width: 31%;
+        height: var(--bh);
+      }
+      #first-move .magnets .loose > [data-word='Alex'] {
+        left: 3%;
+        top: 12%;
+        rotate: -8deg;
+      }
+      #first-move .magnets .loose > [data-word='ate'] {
+        left: 39%;
+        top: 48%;
+        rotate: 6deg;
+      }
+      #first-move .magnets .loose > [data-word='an apple'] {
+        right: 1%;
+        top: 1%;
+        rotate: -3deg;
+      }
+      #first-move .magnets .word-face {
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        width: 100%;
+        padding: 0;
+        cursor: grab;
+      }
+      #first-move .magnets .holes {
+        display: grid;
+        align-self: stretch;
+        gap: 2px;
+      }
+      #first-move .magnets .role {
+        font: 500 11px/1.1 system-ui;
+        color: #304536;
+        background: transparent;
+        border: 0;
+        padding: 2px;
+        min-height: 23px;
+        display: flex;
+        align-items: center;
+        justify-content: space-around;
+        gap: 1px;
+        cursor: pointer;
+      }
+      #first-move .magnets .role b {
+        font-weight: 650;
+        font-size: 10px;
+      }
+      #first-move .magnets .role {
+        border: 1px dashed #7e8f80;
+        background: #eff4ed;
+      }
+      #first-move .magnets .role:disabled {
+        opacity: 0.64;
+        cursor: default;
+      }
+      #first-move .magnets .role.aim,
+      #first-move .magnets .role[aria-pressed='true'] {
+        background: #c9f3d9;
+        outline: 1px solid #31764c;
+      }
+      #first-move .magnets .op {
+        padding: 3px 4px;
+        gap: 2px;
+      }
+      #first-move .magnets .loose.returning {
+        background: #ffffff33;
+        outline: 1px dashed #5e7969;
+      }
+      #first-move .magnets .unit.in-hand {
+        position: fixed;
+        z-index: 5;
+        pointer-events: none;
+        rotate: 0deg;
+        left: auto;
+        top: auto;
+        right: auto;
+        width: var(--bw);
+        max-width: none;
+        box-shadow: 2px 5px 5px #38443855;
+      }
+      #first-move .magnets .unit.in-hand * {
+        pointer-events: none;
+      }
+      #first-move .magnets .worktop {
+        padding-bottom: 160px;
+      }
+      @media (max-width: 550px) {
+        #first-move .magnets .worktop {
+          padding-bottom: 145px;
+        }
+      }
+      #first-move .magnets .role b:empty {
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        border: 1px solid #688274;
+        background: #f1f1ef;
+      }
     </style>
+    <link rel="stylesheet" href="./src/fridge-roles.css" />
   </head>
   <body>
     <main>
       <nav aria-label="Compare designs">
-        <a href="#magnets">Word magnets</a><a href="#paper">Paper slips</a
-        ><a href="#cards">Picture cards</a>
+        <a href="#paper">Paper slips</a><a href="#magnets">Word magnets</a><a href="#roles">Three “ate” magnets</a>
       </nav>
       <div id="first-move">
+        <section class="fm paper" id="paper" aria-label="Paper slips"></section>
         <section
           class="fm magnets"
           id="magnets"
           aria-label="Word magnets"
-        ></section>
-        <section
-          class="fm paper"
-          id="paper"
-          aria-label="Paper slips"
           hidden
         ></section>
-        <section
-          class="fm cards"
-          id="cards"
-          aria-label="Picture cards"
-          hidden
-        ></section>
+        <section class="fm magnets" id="roles" aria-label="Three verb magnets" hidden>
+          <div class="role-options"></div>
+        </section>
       </div>
     </main>
     <script type="module">
-      import { paint } from './src/art.ts';
+      import { paint, paintWords } from './src/art.ts';
       const root = document.getElementById('first-move');
       const pic = { color: '#000', size: 1, shape: 'circle', jagged: false };
       const words = ['Alex', 'ate', 'an apple'];
-      for (const screen of root.querySelectorAll('.fm')) {
+      const treatments = [
+        ['sockets', 'Round sockets'],
+        ['lines', 'Pencil lines'],
+        ['pockets', 'Paper pockets'],
+      ];
+      function fillPort(port, label, value) {
+        port.className = 'role';
+        const question = document.createElement('span');
+        question.textContent = label;
+        const answer = document.createElement('b');
+        answer.textContent = value === 'an apple' ? 'apple' : value || '';
+        port.append(question, answer);
+      }
+      function threadLayer(surface) {
+        const ns = 'http://www.w3.org/2000/svg';
+        const layer = document.createElementNS(ns, 'svg');
+        layer.classList.add('threads');
+        layer.setAttribute('aria-hidden', 'true');
+        surface.append(layer);
+        return (pairs) => {
+          layer.replaceChildren();
+          const bounds = layer.getBoundingClientRect();
+          if (!bounds.width) return;
+          for (const [socket, word] of pairs) {
+            const a = socket.getBoundingClientRect(), b = word.getBoundingClientRect();
+            const x1 = a.left + a.width / 2 - bounds.left, y1 = a.top + 2 - bounds.top;
+            const x2 = b.left + b.width / 2 - bounds.left, y2 = b.top + 4 - bounds.top;
+            const lift = Math.min(37, 10 + Math.abs(x2 - x1) / 7);
+            const top = Math.min(y1, y2) - lift;
+            const string = document.createElementNS(ns, 'path');
+            string.setAttribute('d', `M ${x1} ${y1} C ${x1} ${top}, ${x2} ${top}, ${x2} ${y2}`);
+            layer.append(string);
+            for (const [x, y] of [[x1, y1], [x2, y2]]) {
+              const pin = document.createElementNS(ns, 'circle');
+              pin.setAttribute('cx', x);
+              pin.setAttribute('cy', y);
+              pin.setAttribute('r', '2.7');
+              layer.append(pin);
+            }
+          }
+        };
+      }
+      for (const [style, title] of treatments) {
+        const link = document.createElement('a');
+        link.href = '#magnets-' + style;
+        link.dataset.treatment = style;
+        link.innerHTML = '<span class="unit op" aria-hidden="true"><span class="holes"></span>ate</span><span class="option-title"></span>';
+        link.querySelector('.option-title').textContent = title;
+        for (const [label, value] of [['who?', 'Alex'], ['what?', '']]) {
+          const port = document.createElement('span');
+          fillPort(port, label, value);
+          link.querySelector('.holes').append(port);
+        }
+        if (style === 'sockets') {
+          const verb = link.querySelector('.op');
+          const pair = document.createElement('span');
+          pair.className = 'thread-example';
+          verb.before(pair);
+          pair.innerHTML = '<span class="unit sample-noun" aria-hidden="true">Alex</span>';
+          pair.append(verb);
+          const connect = threadLayer(pair);
+          new ResizeObserver(() => connect([[verb.querySelector('.role'), pair.firstElementChild]])).observe(pair);
+        }
+        link.setAttribute('aria-label', 'Try ' + title.toLowerCase() + ' on the fridge');
+        root.querySelector('.role-options').append(link);
+      }
+
+      {
+        const screen = document.getElementById('paper');
         let order = ['Alex'];
         screen.innerHTML =
           '<h2>Can you rearrange this sentence?</h2><div class="worktop"><div><div class="row placed" aria-label="Sentence"></div><div class="row loose" aria-label="Loose pieces"></div></div><div class="scene"><canvas class="actor" role="img"></canvas></div></div>';
@@ -318,7 +633,6 @@
           for (const canvas of screen.querySelectorAll('canvas')) {
             const nouns = order.filter((w) => w !== 'ate');
             const scene =
-              canvas.dataset.art ||
               (order.length === 3 && order[0] !== 'ate'
                 ? nouns[0] === 'Alex'
                   ? 'normal'
@@ -363,12 +677,6 @@
             if (w === 'ate')
               piece.innerHTML =
                 '<span class="holes"><i>who?</i><i>what?</i></span>';
-            else if (screen.classList.contains('cards')) {
-              const c = document.createElement('canvas');
-              c.dataset.art = w === 'Alex' ? 'alex' : 'apple';
-              c.setAttribute('role', 'img');
-              piece.append(c);
-            }
             piece.append(w);
             (order.includes(w) ? placed : loose).append(piece);
           }
@@ -436,10 +744,383 @@
         new ResizeObserver(draw).observe(screen);
       }
 
+      {
+        const screen = document.getElementById('magnets');
+        const opening = () => [null, null, null];
+        let order = opening(),
+          selectedRole = null,
+          animation = 0,
+          started = 0;
+        const found = new Set();
+        let remark = '';
+        screen.innerHTML =
+          '<h2>Can you rearrange this sentence?</h2><div class="worktop"><div><div class="row placed" aria-label="Sentence"></div><p class="comment" aria-live="polite"></p><div class="row loose" aria-label="Loose pieces"></div></div><div class="scene"><canvas class="actor" role="img"></canvas></div></div>';
+        {
+          const door = screen.querySelector('.worktop');
+          const fridge = document.createElement('div');
+          fridge.className = 'fridge';
+          door.before(fridge);
+          fridge.append(door);
+        }
+        screen
+          .querySelector('.worktop')
+          .insertAdjacentHTML(
+            'beforeend',
+            '<div class="footnote"><button type="button" class="reset">Put the words back</button></div>',
+          );
+        const placed = screen.querySelector('.placed'),
+          loose = screen.querySelector('.loose');
+        const canvas = screen.querySelector('.actor');
+        const connect = threadLayer(screen.querySelector('.worktop'));
+        function drawThreads() {
+          const verb = placed.querySelector('.op');
+          const pairs = [];
+          if (verb && screen.dataset.treatment === 'sockets') {
+            for (const [role, slot] of roles(order).entries()) {
+              const word = placed.querySelector(`[data-word="${order[slot]}"]`);
+              if (word) pairs.push([verb.querySelector(`[data-role="${role}"]`), word]);
+            }
+          }
+          connect(pairs);
+        }
+        const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+        function draw() {
+          cancelAnimationFrame(animation);
+          if (screen.hidden) return;
+          if (order[0] === 'ate') {
+            paintWords(canvas, []);
+            canvas.setAttribute('aria-label', 'No eating scene yet');
+            return;
+          }
+          const complete = order.every(Boolean);
+          const nouns = order.filter((w) => w && w !== 'ate');
+          const reverse = nouns[0] === 'an apple';
+          const eater = order.includes('ate') ? order[0] : null;
+          const text = complete
+            ? reverse
+              ? 'An apple ate Alex.'
+              : 'Alex ate an apple.'
+            : eater
+              ? eater + ' opens ' + (reverse ? 'its' : 'their') + ' mouth.'
+              : nouns.join(' and ');
+          canvas.setAttribute('aria-label', text || 'Empty scene');
+          if (!complete) {
+            paintWords(canvas, order);
+            return;
+          }
+          const t = Math.min(3.2, (performance.now() - started) / 1000);
+          paint(
+            canvas,
+            reverse ? 'reverse' : 'normal',
+            reduced.matches ? 2.75 : t,
+            pic,
+          );
+          if (!reduced.matches && t < 3.2)
+            animation = requestAnimationFrame(draw);
+        }
+        // Physical slots remain fixed, including when a noun is removed from the middle.
+        function roles(board) {
+          const verb = board.indexOf('ate');
+          return verb === 0 ? [] : [0, 1, 2].filter((i) => i !== verb);
+        }
+        function verbPreview() {
+          const board = [...order];
+          if (!board.includes('ate')) board[board.indexOf(null)] = 'ate';
+          return board;
+        }
+        function render() {
+          placed.replaceChildren();
+          loose.replaceChildren();
+          for (const w of [
+            ...order.filter(Boolean),
+            ...words.filter((x) => !order.includes(x)),
+          ]) {
+            const piece = document.createElement('span');
+            piece.className = 'unit' + (w === 'ate' ? ' op' : '');
+            piece.dataset.word = w;
+            piece.setAttribute('aria-label', w);
+            if (w === 'ate') {
+              const holes = document.createElement('span');
+              holes.className = 'holes';
+              const board = verbPreview(),
+                indices = roles(board);
+              for (const [role, label] of ['who?', 'what?'].entries()) {
+                const value = board[indices[role]];
+                const port = document.createElement('button');
+                port.type = 'button';
+                fillPort(port, label, value);
+                port.dataset.role = role;
+                port.disabled = role === 1 && !board[indices[0]];
+                port.setAttribute(
+                  'aria-pressed',
+                  String(selectedRole === role),
+                );
+                port.setAttribute(
+                  'aria-label',
+                  label + ' ' + (value || 'empty'),
+                );
+                holes.append(port);
+              }
+              piece.append(holes);
+            }
+            const face = document.createElement('button');
+            face.type = 'button';
+            face.className = 'word-face';
+            face.setAttribute('aria-label', w);
+            face.textContent = w;
+            piece.append(face);
+            // Give words permanent homes; lifting one must not change its neighbours' coordinates.
+            const inSentence = order.includes(w);
+            piece.style.gridColumn =
+              (inSentence ? order.indexOf(w) : words.indexOf(w)) + 1;
+            (inSentence ? placed : loose).append(piece);
+          }
+          const firstGap = order.indexOf(null);
+          if (firstGap >= 0) {
+            const slot = document.createElement('span');
+            slot.className = 'unit empty';
+            slot.textContent = 'Drop here';
+            slot.style.gridColumn = firstGap + 1;
+            placed.append(slot);
+          }
+          screen.querySelector('.comment').textContent = remark;
+          screen.querySelector('.reset').hidden = order.every((w) => !w);
+          drawThreads();
+          draw();
+        }
+        function move(word, destination) {
+          if (!words.includes(word)) return;
+          const source = order.indexOf(word);
+          if (destination === 'tray') {
+            if (source < 0) return;
+            order[source] = null;
+          } else {
+            // The first gap is the only empty landing site, even after a middle word comes out.
+            const index =
+              destination === undefined
+                ? order.indexOf(null)
+                : order.indexOf(destination);
+            if (index < 0 || source === index) return;
+            if (source >= 0) order[source] = order[index];
+            order[index] = word;
+          }
+          changed();
+        }
+        function changed() {
+          selectedRole = null;
+          started = performance.now();
+          remark = '';
+          if (order[0] === 'ate') {
+            remark = 'Who ate? The eater goes before “ate”.';
+          } else if (order.every(Boolean)) {
+            found.add(order.join(' '));
+            remark = [
+              '',
+              'What other order works?',
+              'Two down. Got another?',
+              'One more hiding here.',
+              'All four orders.',
+            ][found.size];
+          }
+          render();
+        }
+        function fillRole(word, role) {
+          if (word === 'ate' || !words.includes(word)) return;
+          const board = [...order];
+          // A noun dropped on a loose verb brings the verb into the sentence with it.
+          if (!board.includes('ate')) {
+            if (!board.includes(word) && role === 0 && board.every((w) => !w))
+              board[0] = word;
+            board[board.indexOf(null)] = 'ate';
+          }
+          if (board[0] === 'ate') {
+            if (role !== 0) return;
+            const source = board.indexOf(word);
+            const verbSlot = source >= 0 ? source : board.indexOf(null);
+            board[verbSlot] = 'ate';
+            board[0] = word;
+            order = board;
+            changed();
+            return;
+          }
+          const indices = roles(board);
+          if (role === 1 && !board[indices[0]]) return;
+          const to = indices[role],
+            from = board.indexOf(word);
+          if (role === 1 && from === indices[0] && !board[to]) return;
+          if (from >= 0 && from !== to) board[from] = board[to];
+          board[to] = word;
+          order = board;
+          changed();
+        }
+        async function putWordsBack() {
+          const door = screen.querySelector('.worktop');
+          const origins = new Map(
+            [...placed.querySelectorAll('[data-word]')].map(piece =>
+              [piece.dataset.word, piece.getBoundingClientRect()]),
+          );
+          if (!origins.size) return;
+          const keyboard = screen.querySelector('.reset').matches(':focus-visible');
+          order = opening();
+          remark = '';
+          selectedRole = null;
+          render();
+          if (!reduced.matches) {
+            // Measure with the door closed so each word falls to its own resting spot.
+            const falls = [];
+            for (const piece of loose.querySelectorAll('[data-word]')) {
+              const from = origins.get(piece.dataset.word);
+              if (!from) continue;
+              const to = piece.getBoundingClientRect();
+              const dx = from.left + from.width / 2 - to.left - to.width / 2;
+              const dy = from.top + from.height / 2 - to.top - to.height / 2;
+              const start = { translate: dx + 'px ' + dy + 'px', rotate: '0deg' };
+              falls.push(piece.animate([
+                start,
+                { ...start, offset: 0.36, easing: 'ease-in' },
+                { translate: '0 0', rotate: getComputedStyle(piece).rotate, offset: 0.85 },
+                { translate: '0 -4px' },
+                { translate: '0 0' },
+              ], 640));
+            }
+            const swing = door.animate([
+              { transform: 'perspective(1200px) rotateY(0deg)', easing: 'ease-out' },
+              { transform: 'perspective(1200px) rotateY(48deg)', offset: 0.39, easing: 'ease-in' },
+              { transform: 'perspective(1200px) rotateY(0deg)' },
+            ], 480);
+            door.inert = true;
+            try {
+              await Promise.all([...falls, swing].map(a => a.finished));
+            } finally {
+              door.inert = false;
+            }
+          }
+          if (keyboard && !screen.hidden) loose.querySelector('.word-face').focus();
+        }
+        let suppressClick = false;
+        screen.addEventListener('click', (e) => {
+          if (suppressClick) {
+            suppressClick = false;
+            return;
+          }
+          const port = e.target.closest('.role'),
+            piece = e.target.closest('[data-word]');
+          if (port) {
+            selectedRole =
+              selectedRole === Number(port.dataset.role)
+                ? null
+                : Number(port.dataset.role);
+            render();
+            return;
+          }
+          if (e.target.closest('.reset')) {
+            putWordsBack();
+            return;
+          }
+          if (piece) {
+            const w = piece.dataset.word;
+            if (selectedRole !== null && w !== 'ate') fillRole(w, selectedRole);
+            else move(w, order.includes(w) ? 'tray' : undefined);
+          }
+        });
+        {
+          let lifted = null;
+          const release = () => {
+            if (lifted?.dragging) {
+              loose.classList.remove('returning');
+              lifted.piece.classList.remove('in-hand');
+              lifted.piece.style.removeProperty('left');
+              lifted.piece.style.removeProperty('top');
+              screen.querySelector('.hot')?.classList.remove('hot');
+              screen.querySelector('.role.aim')?.classList.remove('aim');
+            }
+            lifted = null;
+            drawThreads();
+          };
+          screen.addEventListener('pointerdown', (e) => {
+            suppressClick = false;
+            const piece = e.target.closest('[data-word]');
+            if (!piece || e.button !== 0 || lifted) return;
+            e.preventDefault();
+            const r = piece.getBoundingClientRect();
+            lifted = {
+              id: e.pointerId,
+              piece,
+              x: e.clientX,
+              y: e.clientY,
+              dx: e.clientX - r.left,
+              dy: e.clientY - r.top,
+            };
+            e.target.setPointerCapture(e.pointerId);
+          });
+          screen.addEventListener('pointermove', (e) => {
+            if (!lifted || e.pointerId !== lifted.id) return;
+            const { piece } = lifted;
+            if (!lifted.dragging) {
+              if (Math.hypot(e.clientX - lifted.x, e.clientY - lifted.y) < 5)
+                return;
+              lifted.dragging = true;
+              if (order.includes(piece.dataset.word))
+                loose.classList.add('returning');
+              piece.classList.add('in-hand');
+              selectedRole = null;
+              screen.querySelector('.role[aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
+              screen.querySelector('.empty')?.classList.add('hot');
+            }
+            piece.style.left = e.clientX - lifted.dx + 'px';
+            piece.style.top = e.clientY - lifted.dy + 'px';
+            const hit = document.elementFromPoint(e.clientX, e.clientY);
+            const socket = piece.dataset.word !== 'ate' && screen.contains(hit)
+              ? hit?.closest('.role:enabled')
+              : null;
+            const previous = screen.querySelector('.role.aim');
+            if (previous !== socket) {
+              previous?.classList.remove('aim');
+              socket?.classList.add('aim');
+            }
+            drawThreads();
+          });
+          screen.addEventListener('pointerup', (e) => {
+            if (!lifted || e.pointerId !== lifted.id) return;
+            if (!lifted.dragging) {
+              release();
+              return;
+            }
+            const word = lifted.piece.dataset.word;
+            const hit = document.elementFromPoint(e.clientX, e.clientY);
+            const row = hit?.closest('.row');
+            const port = hit?.closest('.role');
+            const onto = hit?.closest('[data-word]')?.dataset.word;
+            release();
+            suppressClick = true;
+            if (port) {
+              if (!port.disabled) fillRole(word, Number(port.dataset.role));
+              return;
+            }
+            if (row === placed && (onto || hit?.closest('.empty')))
+              move(word, onto);
+            else if (row === loose) move(word, 'tray');
+          });
+          screen.addEventListener('pointercancel', release);
+          screen.addEventListener('lostpointercapture', release);
+        }
+        render();
+        new ResizeObserver(() => {
+          draw();
+          drawThreads();
+        }).observe(screen);
+        new MutationObserver(drawThreads).observe(screen, {
+          attributes: true,
+          attributeFilter: ['data-treatment', 'hidden'],
+        });
+      }
+
       const links = document.querySelectorAll('nav a');
       function showDesign() {
-        const target =
-          [...links].find((link) => link.hash === location.hash) || links[0];
+        const style = treatments.find(([key]) => location.hash === '#magnets-' + key);
+        const hash = style ? '#magnets' : location.hash;
+        const target = [...links].find(link => link.hash === hash) || links[0];
+        document.getElementById('magnets').dataset.treatment = style?.[0] || 'sockets';
         for (const panel of root.querySelectorAll('.fm'))
           panel.hidden = '#' + panel.id !== target.hash;
         for (const link of links) {

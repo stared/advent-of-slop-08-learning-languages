@@ -45,7 +45,7 @@ function apple(c: Brush, hungry: boolean, t: number) {
     c.restore();
   }
 }
-function alex(c: Brush, t: number, running: boolean) {
+function alex(c: Brush, t: number, running: boolean, mouthOpen = false) {
   const sway = Math.sin(t * (running ? 7 : 1.8));
   c.save();
   c.translate(0, running ? -Math.abs(sway) * 6 : sway * 1.1);
@@ -81,7 +81,12 @@ function alex(c: Brush, t: number, running: boolean) {
   );
   oval(c, -8, -101, 5, 7, '#e0a17a');
   oval(c, 17, -108, 1.8, 2.4, ink);
-  path(c, 'M16 -89 Q20 -87 22 -90', '', ink, 1.6);
+  if (mouthOpen) {
+    path(c, 'M8 -93 Q17 -95 23 -96 L21 -82 Q12 -78 8 -93 Z', ink);
+    path(c, 'M12 -85 Q16 -89 21 -86 L20 -82 Q15 -80 12 -85 Z', '#d98279');
+  } else {
+    path(c, 'M16 -89 Q20 -87 22 -90', '', ink, 1.6);
+  }
   c.save();
   c.translate(-14, -57);
   c.rotate(running ? 0.3 * sway : 0.02 * sway);
@@ -164,16 +169,11 @@ export function drawShape(c: Brush, pic: Picture) {
 function shadow(c: Brush, x: number, y: number, rx: number) {
   oval(c, x, y, rx, 4, '#d7cdbb');
 }
-export function paint(
-  canvas: HTMLCanvasElement,
-  scene: string,
-  t: number,
-  picture: Picture,
-) {
+function frame(canvas: HTMLCanvasElement, sceneWidth: number) {
   const w = canvas.clientWidth,
     h = canvas.clientHeight,
     dpr = Math.min(devicePixelRatio, 2);
-  if (!w || !h) return;
+  if (!w || !h) return null;
   if (
     canvas.width !== Math.round(w * dpr) ||
     canvas.height !== Math.round(h * dpr)
@@ -185,10 +185,43 @@ export function paint(
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
   c.clearRect(0, 0, w, h);
   c.translate(w / 2, h / 2);
-  const s = Math.min(h / 214, w / (scene === 'final' ? 550 : 330));
+  const s = Math.min(h / 214, w / sceneWidth);
   c.scale(s, s);
   c.lineJoin = 'round';
   c.lineCap = 'round';
+  return c;
+}
+
+// A noun introduces a character. The verb changes the eater's expression.
+export function paintWords(
+  canvas: HTMLCanvasElement,
+  words: (string | null)[],
+) {
+  const c = frame(canvas, 330);
+  if (!c) return;
+  const nouns = words.filter(word => word && word !== 'ate');
+  const eater = words.includes('ate') ? words[0] : null;
+  nouns.forEach((word, index) => {
+    c.save();
+    c.translate((index - (nouns.length - 1) / 2) * 112, 0);
+    if (word === 'Alex') {
+      c.translate(0, 40);
+      alex(c, 0, false, eater === word);
+    } else {
+      apple(c, eater === word, 0);
+    }
+    c.restore();
+  });
+}
+
+export function paint(
+  canvas: HTMLCanvasElement,
+  scene: string,
+  t: number,
+  picture: Picture,
+) {
+  const c = frame(canvas, scene === 'final' ? 550 : 330);
+  if (!c) return;
   if (scene === 'shape') {
     drawShape(c, picture);
     return;
@@ -224,7 +257,7 @@ export function paint(
       c.translate(0, -12 * bite);
       c.scale(-shrink, shrink);
     }
-    alex(c, t, hungry);
+    alex(c, t, hungry, scene === 'normal' && phase > 0 && phase < 0.56);
     c.restore();
   }
   if (scene !== 'alex') {
