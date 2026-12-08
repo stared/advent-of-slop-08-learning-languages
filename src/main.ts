@@ -40,7 +40,7 @@ const esc = (s: string) =>
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;');
 let level = 0;
-let board: Board = [null, null, null];
+let board: Board = [];
 let selected: number | null = null;
 let socket: { index: number; port: number } | null = null;
 let gallery: Item[] = [];
@@ -71,6 +71,7 @@ function bank() {
   return puzzles[level - 4]?.words ?? [];
 }
 function slots() {
+  if (level === 1) return bank().length;
   return level >= 4 ? (puzzles[level - 4]?.words.length ?? 0) : 3;
 }
 function wordType(word: string) {
@@ -104,8 +105,9 @@ function snapshot() {
 }
 function go(next: number) {
   clearTimeout(transition);
+  transition = 0;
   level = next;
-  board = Array(slots()).fill(null);
+  board = [];
   selected = null;
   socket = null;
   unlocked = false;
@@ -136,7 +138,7 @@ function settle(index: number) {
   placedAt = performance.now();
   const frame = inspect(board, level === 0);
   if (level === 1 && frame.done) gallery.push(frame.stack[0]!);
-  if (level === 1 && !frame.done && !board.includes(null)) board.push(null);
+
   const win =
     level >= 4 &&
     frame.done &&
@@ -148,99 +150,146 @@ function settle(index: number) {
   plink();
   render();
   if (frame.done && oldPebbles.length) movePebbles(oldPebbles);
-  if (win) {
-    transition = window.setTimeout(() => {
-      transition = 0;
-      go(level + 1);
-    }, 850);
+  if (win || (level === 1 && frame.done)) {
+    transition = window.setTimeout(
+      () => {
+        transition = 0;
+        if (win) go(level + 1);
+        else {
+          board = [];
+          flash = -1;
+          render();
+        }
+      },
+      win ? 850 : 480,
+    );
+  }
+  const rack = app.querySelector<HTMLElement>('.rack');
+  const nextPlace = rack?.querySelector<HTMLElement>(
+    `[data-place="${Math.min(board.length, index + 1)}"]`,
+  );
+  if (index >= 0 && rack && nextPlace) {
+    const viewport = rack.getBoundingClientRect(),
+      next = nextPlace.getBoundingClientRect();
+    if (next.right > viewport.right)
+      rack.scrollLeft += next.right - viewport.right;
   }
 }
-function usable(word: string) {
-  return level === 1 || !board.includes(word);
-}
 function put(word: string, target: number, from: number | null = null) {
-  if (transition || target < 0 || board[target] === word) return;
+  if (
+    transition ||
+    target < 0 ||
+    target > board.length ||
+    target >= slots() ||
+    board[target] === word
+  )
+    return;
+  if (from === null && board.includes(word)) return;
   snapshot();
-  const existing = from ?? (!usable(word) ? board.indexOf(word) : -1);
-  if (existing >= 0) board[existing] = board[target] ?? null;
-  board[target] = word;
-  settle(target);
+  if (from !== null) {
+    if (target === board.length) {
+      board.splice(from, 1);
+      board.push(word);
+    } else [board[from], board[target]] = [board[target]!, board[from]!];
+  } else board[target] = word;
+  settle(Math.min(target, board.length - 1));
 }
 function pickWord(word: string) {
-  if (transition) return;
+  if (transition || board.includes(word)) return;
   if (socket) {
     fillSocket(word, socket.index, socket.port);
     return;
   }
-  if (selected !== null) {
-    put(word, selected);
-    return;
-  }
-  const frame = inspect(board, level === 0);
-  if (level === 1 && frame.done) {
-    snapshot();
-    board = Array(slots()).fill(null);
-    board[0] = word;
-    settle(0);
-    return;
-  }
-  let empty = board.indexOf(null);
-  if (empty < 0 && (level === 2 || level === 3) && operations.includes(word))
-    empty = board.findIndex((w) => w && operations.includes(w));
-  if (empty < 0) return;
-  put(word, empty);
+  let target = selected ?? board.length;
+  if (
+    selected === null &&
+    target === slots() &&
+    (level === 2 || level === 3) &&
+    operations.includes(word)
+  )
+    target = board.findIndex((w) => operations.includes(w));
+  put(word, target);
 }
-function fillSocket(word: string, index: number, p: number) {
+// Build socket edits as a dense sequence. A move consumes the original piece
+// and can replace a complete operand expression without leaving holes behind.
+function fillSocket(
+  word: string,
+  index: number,
+  p: number,
+  shelfWord?: string,
+) {
   if (transition) return;
-  const frame = inspect(board, level === 0),
-    spec = frame.sockets.get(index);
-  const port = spec?.[p],
-    input = literal(word, 0);
-  if (!port || !spec) return;
-  if (input?.kind !== port.kind) {
+  const draft = [...board];
+  if (shelfWord) {
+    if (draft.includes(shelfWord) || draft.length >= slots()) return;
+    index = draft.length;
+    draft.push(shelfWord);
+  }
+  const op = draft[index];
+  if (!op || word === op) return;
+  const inputs = inspect(draft, level === 0).sockets.get(index);
+  const port = inputs?.[p];
+  if (!inputs || !port || inputs.slice(0, p).some((previous) => !previous.item))
+    return;
+  if (literal(word, 0)?.kind !== port.kind) {
     message = `This socket takes a ${port.kind === 'actor' ? 'noun' : port.kind}.`;
     render();
     return;
   }
-  snapshot();
-  if (level === 0) {
-    // With the verb first, putting something into a socket makes room before it.
-    if (index === 0) {
-      board.shift();
-      board.push('ate');
-      index = 2;
+  const source = draft.indexOf(word);
+  if (port.item?.start === source && source >= 0 && source === port.item.end) {
+    if (shelfWord) {
+      snapshot();
+      board = draft;
+      settle(index);
     }
-    const nounSlots = board.map((_, i) => i).filter((i) => i !== index);
-    const target = nounSlots[p]!,
-      old = board.indexOf(word);
-    if (old >= 0) board[old] = board[target] ?? null;
-    board[target] = word;
-    settle(target);
     return;
   }
-  // Keep the other socket empty when the player fills the right-hand one first.
-  const chunks = spec.map((hole) =>
-    hole.item ? board.slice(hole.item.start, hole.item.end + 1) : [null],
-  );
-  const start = Math.min(
-    index,
-    ...spec.flatMap((hole) => (hole.item ? [hole.item.start] : [])),
-  );
-  const prefix = board.slice(0, start);
-  const suffix = board.slice(index + 1);
-  if (level !== 1) {
-    const displaced = chunks[p]!;
-    for (const segment of [prefix, ...chunks, suffix]) {
-      const old = segment.indexOf(word);
-      if (old >= 0 && segment !== displaced)
-        segment.splice(old, 1, ...displaced);
+  if (level === 0) {
+    const nouns = inputs.map((hole) => hole.item?.label);
+    const other = p === 0 ? 1 : 0;
+    if (nouns[other] === word) {
+      if (!nouns[p]) return;
+      nouns[other] = nouns[p];
     }
+    nouns[p] = word;
+    const actors = nouns.filter(
+      (actor): actor is string => actor !== undefined,
+    );
+    snapshot();
+    board =
+      index === 1 && draft[0] !== 'ate'
+        ? [actors[0]!, 'ate', ...actors.slice(1)]
+        : [...actors, 'ate'];
+    settle(board.indexOf(word));
+    return;
   }
-  chunks[p] = [word];
-  while (prefix.at(-1) === null) prefix.pop();
-  while (suffix.at(-1) === null) suffix.pop();
-  board = [...prefix, ...chunks.flat(), board[index]!, ...suffix];
-  while (board.length < slots()) board.push(null);
+  if (
+    source >= 0 &&
+    !port.item &&
+    inputs.some((earlier) => earlier.item?.start === source)
+  )
+    return;
+  let start =
+    port.item?.start ??
+    inputs.slice(p + 1).find((input) => input.item)?.item?.start ??
+    index;
+  let end = port.item ? port.item.end + 1 : start;
+  if (source >= 0) {
+    // Swap two existing, single-piece operands in place.
+    if (port.item && start + 1 === end) {
+      draft[source] = draft[start]!;
+      draft[start] = word;
+    } else {
+      draft.splice(source, 1);
+      if (source < start) start--;
+      if (source < end) end--;
+      draft.splice(start, end - start, word);
+    }
+  } else draft.splice(start, end - start, word);
+  if (draft.length > slots()) return;
+  snapshot();
+  board = draft;
   settle(board.indexOf(word));
 }
 function pebblePositions() {
@@ -287,35 +336,35 @@ function wordFace(w: string) {
   return level === 2 && /^\d+$/.test(w) ? pile(Number(w)) : esc(w);
 }
 function takeSocket(word: string, p: number, ingredient?: string) {
-  if (transition) return;
-  const frame = inspect(board, level === 0);
-  let index = board.indexOf(word);
-  if (index < 0 || (level === 1 && frame.done)) {
-    socket = null;
-    selected = null;
-    pickWord(word);
-    index = board.lastIndexOf(word);
-  }
-  if (index < 0) return;
+  if (transition || board.includes(word)) return;
+  if (board.length >= slots()) return;
+  const preview = inspect([...board, word], level === 0).sockets.get(
+    board.length,
+  );
+  if (!preview?.[p] || preview.slice(0, p).some((previous) => !previous.item))
+    return;
+  const index = board.length;
   if (ingredient) {
-    fillSocket(ingredient, index, p);
+    fillSocket(ingredient, index, p, word);
     return;
   }
-  selected = null;
+  if (index >= slots()) return;
+  put(word, index);
   socket = { index, port: p };
-  flash = -1;
   render();
 }
 function dots(spec: Port[], index?: number, word?: string) {
   if (!spec.length) return '';
   return `<span class="ports">${spec
-    .map((p, j) => {
-      const filled = p.item,
-        label = esc(p.label),
-        content = `<i class="dot ${filled ? 'filled' : ''}" style="--dot:${filled?.picture?.color ?? 'currentColor'}"></i><small>${label}</small>`;
-      return index === undefined
-        ? `<button class="port" data-bank-port="${esc(word!)}:${j}" aria-label="${esc(word!)}: ${label}">${content}</button>`
-        : `<button class="port ${socket?.index === index && socket.port === j ? 'chosen' : ''}" data-port="${index},${j}" aria-label="${label} ${esc(filled?.label ?? 'empty socket')}">${content}</button>`;
+    .map((port, p) => {
+      const label = esc(port.label),
+        filled = port.item;
+      const attr =
+        index === undefined
+          ? `data-bank-port="${esc(word!)}:${p}"`
+          : `data-port="${index},${p}"`;
+      const locked = spec.slice(0, p).some((previous) => !previous.item);
+      return `<button class="port ${filled ? 'filled' : ''} ${socket?.index === index && socket?.port === p ? 'chosen' : ''}" ${attr} ${locked ? 'disabled' : ''} style="--dot:${filled?.picture?.color ?? '#284bd7'}" aria-label="${label} ${esc(filled?.label ?? 'empty socket')}">${label}</button>`;
     })
     .join('')}</span>`;
 }
@@ -353,6 +402,7 @@ function pieces(items: Item[]) {
     .join('')}</div>`;
 }
 function render() {
+  cancel();
   paintings = [];
   if (level === ending) {
     app.innerHTML =
@@ -368,16 +418,31 @@ function render() {
       'What happens to the pebbles?',
       'And with numbers?',
     ][level] ?? puzzles[level - 4]!.target;
-  const sentenceSlot = (w: string | null, i: number) =>
-    `<div class="place ${selected === i ? 'selected' : ''} ${flash === i ? 'landed' : ''}" data-place="${i}">${w ? dots(frame.sockets.get(i) ?? ports(w), i) : ''}<button class="slot ${w ? wordType(w) : 'empty'}" data-slot="${i}" aria-label="Slot ${i + 1}, ${esc(w ?? 'empty')}"><span>${w ? wordFace(w) : '···'}</span></button></div>`;
+  const tile = (w: string, i?: number) => {
+    const inputs =
+      (i === undefined && ports(w).length
+        ? inspect([...board, w], level === 0).sockets.get(board.length)
+        : frame.sockets.get(i ?? -1)) ?? ports(w);
+    const attr = i === undefined ? `data-word="${esc(w)}"` : `data-slot="${i}"`;
+    return `<span class="piece ${wordType(w)}">${dots(inputs, i, w)}<button class="face" ${attr} aria-label="${esc(w)}">${wordFace(w)}</button></span>`;
+  };
+  const places = board.map(
+    (word, i) =>
+      `<div class="place occupied ${selected === i ? 'selected' : ''} ${flash === i ? 'landed' : ''}" data-place="${i}">${tile(word, i)}</div>`,
+  );
+  if (board.length < slots())
+    places.push(
+      `<div class="place open ${selected === board.length ? 'selected' : ''}" data-place="${board.length}"><button class="empty" data-slot="${board.length}" aria-label="Drop a piece in slot ${board.length + 1}">···</button></div>`,
+    );
   const available = bank()
-    .map(
-      (w) =>
-        `<span class="choice ${usable(w) ? '' : 'used'}">${dots(ports(w), undefined, w)}<button class="word ${wordType(w)}" data-word="${esc(w)}" aria-label="${esc(w)}" ${usable(w) ? '' : 'disabled'}>${wordFace(w)}</button></span>`,
+    .map((w) =>
+      board.includes(w)
+        ? `<span class="vacancy" aria-hidden="true"></span>`
+        : tile(w),
     )
     .join('');
-  const warning = message || (!board.includes(null) ? frame.error : '');
-  app.innerHTML = `<section class="game"><h1>${title}</h1><div class="field"><div class="moves"><div class="rack" aria-label="Expression slots">${board.map(sentenceSlot).join('')}</div><div class="bank" aria-label="Available pieces">${available}</div><div class="actions">${history.length ? '<button data-undo aria-label="Undo placement" title="Undo">↶</button>' : ''}${unlocked ? '<button class="arrow" data-next aria-label="Continue" title="Continue">→</button>' : ''}</div></div><div class="output" aria-live="polite">${resultHTML(frame.stack, frame.done)}${warning ? `<p class="feedback">${esc(warning)}</p>` : ''}</div></div></section>`;
+  const warning = message || (board.length >= slots() ? frame.error : '');
+  app.innerHTML = `<section class="game"><h1>${title}</h1><div class="field"><div class="moves"><div class="rack" aria-label="Expression slots">${places.join('')}</div><div class="bank" data-bank aria-label="Available pieces and return area">${available}</div><div class="actions">${history.length ? '<button data-undo aria-label="Undo placement" title="Undo">↶</button>' : ''}${unlocked ? '<button class="arrow" data-next aria-label="Continue" title="Continue">→</button>' : ''}</div></div><div class="output" aria-live="polite">${resultHTML(frame.stack, frame.done)}${warning ? `<p class="feedback">${esc(warning)}</p>` : ''}</div></div></section>`;
   bindArt(frame.stack);
 }
 function bindArt(items: Item[]) {
@@ -422,12 +487,15 @@ function animate() {
   requestAnimationFrame(animate);
 }
 let drag: {
+  id: number;
   x: number;
   y: number;
   word: string;
   from: number | null;
-  button: HTMLElement;
-  ghost?: HTMLElement;
+  piece: HTMLElement;
+  spacer?: HTMLElement;
+  offsetX: number;
+  offsetY: number;
 } | null = null;
 let skipClick = false;
 app.addEventListener('click', (e) => {
@@ -446,11 +514,11 @@ app.addEventListener('click', (e) => {
     go(0);
     return;
   }
-  if (transition) return;
   if (b.hasAttribute('data-next')) {
     if (unlocked) go(level + 1);
     return;
   }
+  if (transition) return;
   if (b.dataset.bankPort) {
     const [word, p] = b.dataset.bankPort.split(':');
     takeSocket(word!, Number(p));
@@ -485,65 +553,97 @@ app.addEventListener('click', (e) => {
   }
 });
 app.addEventListener('pointerdown', (e) => {
+  if (drag || !e.isPrimary || e.button !== 0 || transition) return;
   skipClick = false;
-  const b = (e.target as Element).closest<HTMLButtonElement>(
-    '[data-word],[data-slot]',
-  );
-  if (!b || b.disabled || e.button !== 0 || transition) return;
-  const from = b.dataset.slot === undefined ? null : Number(b.dataset.slot);
-  const word = from === null ? b.dataset.word : board[from];
-  if (word) drag = { x: e.clientX, y: e.clientY, word, from, button: b };
+  const piece = (e.target as Element).closest<HTMLElement>('.piece');
+  const face = piece?.querySelector<HTMLElement>('.face');
+  if (!piece || !face) return;
+  const from =
+    face.dataset.slot === undefined ? null : Number(face.dataset.slot);
+  const word = from === null ? face.dataset.word : board[from];
+  if (!word) return;
+  const rect = piece.getBoundingClientRect();
+  drag = {
+    id: e.pointerId,
+    x: e.clientX,
+    y: e.clientY,
+    word,
+    from,
+    piece,
+    offsetX: e.clientX - rect.left,
+    offsetY: e.clientY - rect.top,
+  };
 });
+function dropTarget(x: number, y: number) {
+  const hit = document.elementFromPoint(x, y);
+  const port = hit?.closest<HTMLButtonElement>('.port');
+  if (port) return port.disabled ? null : port;
+  return hit?.closest<HTMLElement>('[data-place],[data-bank]') ?? null;
+}
 document.addEventListener('pointermove', (e) => {
-  if (!drag) return;
-  if (!drag.ghost && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6)
-    return;
-  if (!drag.ghost) {
-    drag.ghost = drag.button.cloneNode(true) as HTMLElement;
-    drag.ghost.classList.add('ghost');
-    document.body.append(drag.ghost);
+  if (!drag || drag.id !== e.pointerId) return;
+  if (!drag.spacer) {
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+    const rect = drag.piece.getBoundingClientRect();
+    const spacer = document.createElement('span');
+    spacer.className = 'lifted';
+    spacer.style.width = rect.width + 'px';
+    spacer.style.height = rect.height + 'px';
+    drag.piece.before(spacer);
+    drag.spacer = spacer;
+    drag.piece.style.width = rect.width + 'px';
+    drag.piece.style.height = rect.height + 'px';
+    document.body.append(drag.piece);
+    drag.piece.classList.add('carried');
   }
-  drag.ghost.style.left = e.clientX + 'px';
-  drag.ghost.style.top = e.clientY + 'px';
-  const hit = document
-    .elementFromPoint(e.clientX, e.clientY)
-    ?.closest('[data-port],[data-bank-port],[data-place]');
+  drag.piece.style.left = e.clientX - drag.offsetX + 'px';
+  drag.piece.style.top = e.clientY - drag.offsetY + 'px';
   app.querySelector('.hover')?.classList.remove('hover');
-  hit?.classList.add('hover');
+  dropTarget(e.clientX, e.clientY)?.classList.add('hover');
 });
 function cancel() {
-  drag?.ghost?.remove();
-  drag = null;
+  if (drag?.spacer) {
+    drag.piece.classList.remove('carried');
+    drag.piece.removeAttribute('style');
+    drag.spacer.replaceWith(drag.piece);
+  }
   app.querySelector('.hover')?.classList.remove('hover');
+  drag = null;
 }
+window.addEventListener('blur', cancel);
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') cancel();
+});
 document.addEventListener('pointercancel', cancel);
 document.addEventListener('pointerup', (e) => {
-  if (!drag?.ghost) {
+  if (!drag || drag.id !== e.pointerId) return;
+  if (!drag.spacer) {
     cancel();
     return;
   }
   const { word, from } = drag;
+  const target = dropTarget(e.clientX, e.clientY);
   cancel();
   skipClick = true;
-  const hit = document.elementFromPoint(e.clientX, e.clientY);
-  const shelf = hit?.closest<HTMLElement>('[data-bank-port]')?.dataset.bankPort;
-  if (shelf) {
-    const [op, p] = shelf.split(':');
+  if (!target) return;
+  if (target.dataset.bankPort) {
+    const [op, p] = target.dataset.bankPort.split(':');
     takeSocket(op!, Number(p), word);
     return;
   }
-  const port = hit?.closest<HTMLElement>('[data-port]')?.dataset.port;
-  if (port) {
-    const [i, j] = port.split(',').map(Number);
+  if (target.dataset.port) {
+    const [i, j] = target.dataset.port.split(',').map(Number);
     fillSocket(word, i!, j!);
     return;
   }
-  const place = hit?.closest<HTMLElement>('[data-place]');
-  if (place) put(word, Number(place.dataset.place), from);
-  else if (from !== null && hit?.closest('.bank')) {
+  if (target.dataset.place !== undefined) {
+    put(word, Number(target.dataset.place), from);
+    return;
+  }
+  if (from !== null && target.hasAttribute('data-bank')) {
     snapshot();
-    board[from] = null;
-    settle(from);
+    board.splice(from, 1);
+    settle(-1);
   }
 });
 window.addEventListener('resize', drawAll);

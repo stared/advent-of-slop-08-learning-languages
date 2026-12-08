@@ -11,7 +11,7 @@ export const initialPicture: Picture = {
   size: 1,
   jagged: false,
 };
-export type Board = (string | null)[];
+export type Board = string[];
 type Kind = 'actor' | 'color' | 'shape' | 'picture' | 'number' | 'sentence';
 export interface Item {
   kind: Kind;
@@ -137,7 +137,7 @@ export function inspect(board: Board, sentence: boolean): Frame {
           holes[i]!.item = nouns.find((n) => n.start === pos);
         });
       frame.sockets.set(verb, holes);
-      if (!board.includes(null) && nouns.length === 2) {
+      if (nouns.length === 2) {
         if (verb === 0) frame.error = 'Who did the eating?';
         else {
           frame.done = true;
@@ -159,7 +159,6 @@ export function inspect(board: Board, sentence: boolean): Frame {
   }
   let blocked = false;
   board.forEach((word, index) => {
-    if (!word) return;
     const plain = literal(word, index);
     if (plain) {
       frame.stack.push(plain);
@@ -174,10 +173,7 @@ export function inspect(board: Board, sentence: boolean): Frame {
       args.length === 1 &&
       holes.length === 2 &&
       args[0]!.kind === holes[1]!.kind &&
-      (args[0]!.kind !== holes[0]!.kind ||
-        (index >= 2 &&
-          board[index - 2] === null &&
-          args[0]!.end === index - 1));
+      args[0]!.kind !== holes[0]!.kind;
     if (secondOnly) holes[1]!.item = args[0];
     else
       args.forEach((arg, i) => {
@@ -196,10 +192,8 @@ export function inspect(board: Board, sentence: boolean): Frame {
     frame.stack.splice(-holes.length, holes.length, apply(word, args, index));
   });
   const result = frame.stack[0];
-  const last = board.findLastIndex((w) => w !== null);
   frame.done =
     !blocked &&
-    !board.slice(0, last + 1).includes(null) &&
     frame.stack.length === 1 &&
     !!result &&
     (result.kind === 'picture' ||
