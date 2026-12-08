@@ -41,6 +41,7 @@ const esc = (s: string) =>
     .replaceAll('>', '&gt;');
 let level = 0;
 let board: Board = [];
+const discoveries: Board[] = [];
 let selected: number | null = null;
 let socket: { index: number; port: number } | null = null;
 let gallery: Item[] = [];
@@ -123,7 +124,7 @@ function undo() {
   transition = 0;
   board = prev.board;
   gallery = prev.gallery;
-  unlocked = prev.unlocked;
+  unlocked = level === 0 ? discoveries.length === 4 : prev.unlocked;
   selected = null;
   socket = null;
   message = '';
@@ -143,7 +144,11 @@ function settle(index: number) {
     level >= 4 &&
     frame.done &&
     frame.stack[0]?.expr === puzzles[level - 4]?.expr;
-  if (level < 4 && frame.done) unlocked = true;
+  if (level === 0 && frame.done) {
+    if (!discoveries.some((order) => order.join(' ') === board.join(' ')))
+      discoveries.push([...board]);
+    unlocked = discoveries.length === 4;
+  } else if (level < 4 && frame.done) unlocked = true;
   if (level >= 4 && frame.done && !win)
     message = `You made ${frame.stack[0]!.expr!.slice(1, -1)}.`;
   const oldPebbles = level === 2 && !motion.matches ? pebblePositions() : [];
@@ -212,12 +217,12 @@ function pickWord(word: string) {
 }
 // Build socket edits as a dense sequence. A move consumes the original piece
 // and can replace a complete operand expression without leaving holes behind.
-function fillSocket(
+function socketBoard(
   word: string,
   index: number,
   p: number,
   shelfWord?: string,
-) {
+): Board | undefined {
   if (transition) return;
   const draft = [...board];
   if (shelfWord) {
@@ -231,19 +236,10 @@ function fillSocket(
   const port = inputs?.[p];
   if (!inputs || !port || inputs.slice(0, p).some((previous) => !previous.item))
     return;
-  if (literal(word, 0)?.kind !== port.kind) {
-    message = `This socket takes a ${port.kind === 'actor' ? 'noun' : port.kind}.`;
-    render();
-    return;
-  }
+  if (literal(word, 0)?.kind !== port.kind) return;
   const source = draft.indexOf(word);
   if (port.item?.start === source && source >= 0 && source === port.item.end) {
-    if (shelfWord) {
-      snapshot();
-      board = draft;
-      settle(index);
-    }
-    return;
+    return shelfWord ? draft : undefined;
   }
   if (level === 0) {
     const nouns = inputs.map((hole) => hole.item?.label);
@@ -256,13 +252,9 @@ function fillSocket(
     const actors = nouns.filter(
       (actor): actor is string => actor !== undefined,
     );
-    snapshot();
-    board =
-      index === 1 && draft[0] !== 'ate'
-        ? [actors[0]!, 'ate', ...actors.slice(1)]
-        : [...actors, 'ate'];
-    settle(board.indexOf(word));
-    return;
+    return index === 1 && draft[0] !== 'ate'
+      ? [actors[0]!, 'ate', ...actors.slice(1)]
+      : [...actors, 'ate'];
   }
   if (
     source >= 0 &&
@@ -288,8 +280,18 @@ function fillSocket(
     }
   } else draft.splice(start, end - start, word);
   if (draft.length > slots()) return;
+  return draft;
+}
+function fillSocket(
+  word: string,
+  index: number,
+  p: number,
+  shelfWord?: string,
+) {
+  const next = socketBoard(word, index, p, shelfWord);
+  if (!next) return;
   snapshot();
-  board = draft;
+  board = next;
   settle(board.indexOf(word));
 }
 function pebblePositions() {
@@ -401,12 +403,40 @@ function pieces(items: Item[]) {
     })
     .join('')}</div>`;
 }
+const starters = [
+  { question: 'What will you draw?', word: 'red' },
+  { question: 'What happens to the pebbles?', word: '3' },
+  { question: 'And with numbers?', word: '3' },
+  { question: puzzles[0]!.target, word: '8' },
+];
+function beginNext() {
+  const starter = starters[level];
+  if (!unlocked || !starter) return;
+  go(level + 1);
+  put(starter.word, 0);
+}
+function nextLesson() {
+  if (!unlocked || !starters[level]) return '';
+  const { word, question } = starters[level]!;
+  return `<section class="next-lesson"><h2>${esc(question)}</h2><div class="deal"><span class="piece ${wordType(word)}"><button class="face" data-starter="${word}" aria-label="Start with ${word}">${level === 1 ? pile(3) : esc(word)}</button></span><div class="place open" data-start-slot><span class="empty">···</span></div></div></section>`;
+}
+function foundOrders() {
+  if (level !== 0 || !discoveries.length) return '';
+  const taunts = [
+    '',
+    'One down. What other order works?',
+    'Two down. Got another?',
+    'One more hiding here.',
+    'All four orders.',
+  ];
+  return `<section class="discoveries" aria-label="Discovered word orders"><h2 aria-live="polite">${taunts[discoveries.length]}</h2><ol>${discoveries.map((order, i) => `<li><button data-replay="${i}" aria-label="Replay ${esc(order.join(' '))}">${order.map((w) => `<span class="${w === 'ate' ? 'verb' : ''}">${esc(w)}</span>`).join(' ')}</button></li>`).join('')}</ol></section>`;
+}
 function render() {
   cancel();
   paintings = [];
   if (level === ending) {
     app.innerHTML =
-      '<section class="end"><h1>Congrats, you’ve learned<br>Reverse Polish Notation.</h1><canvas data-art="final" role="img" aria-label="The fox tips its hat as the apple chases Alex."></canvas><p><span id="changing">math</span> is not weird :)</p><button class="arrow" data-restart aria-label="Start again" title="Start again">↺</button></section>';
+      '<section class="end"><h1>Congrats, you’ve learned<br>Reverse Polish Notation.</h1><canvas data-art="final" role="img" aria-label="The fox tips its hat as the apple chases Alex."></canvas><p><span id="changing">math</span> is not weird :)</p><button class="again" data-restart>Play again</button></section>';
     bindArt([]);
     return;
   }
@@ -442,7 +472,7 @@ function render() {
     )
     .join('');
   const warning = message || (board.length >= slots() ? frame.error : '');
-  app.innerHTML = `<section class="game"><h1>${title}</h1><div class="field"><div class="moves"><div class="rack" aria-label="Expression slots">${places.join('')}</div><div class="bank" data-bank aria-label="Available pieces and return area">${available}</div><div class="actions">${history.length ? '<button data-undo aria-label="Undo placement" title="Undo">↶</button>' : ''}${unlocked ? '<button class="arrow" data-next aria-label="Continue" title="Continue">→</button>' : ''}</div></div><div class="output" aria-live="polite">${resultHTML(frame.stack, frame.done)}${warning ? `<p class="feedback">${esc(warning)}</p>` : ''}</div></div></section>`;
+  app.innerHTML = `<section class="game"><h1>${title}</h1><div class="field"><div class="moves"><div class="rack" aria-label="Expression slots">${places.join('')}</div><div class="bank" data-bank aria-label="Available pieces and return area">${available}</div>${foundOrders()}${nextLesson()}</div><div class="output" aria-live="polite">${resultHTML(frame.stack, frame.done)}${warning ? `<p class="feedback">${esc(warning)}</p>` : ''}</div></div></section>`;
   bindArt(frame.stack);
 }
 function bindArt(items: Item[]) {
@@ -493,6 +523,7 @@ let drag: {
   word: string;
   from: number | null;
   piece: HTMLElement;
+  starter: boolean;
   spacer?: HTMLElement;
   offsetX: number;
   offsetY: number;
@@ -505,17 +536,23 @@ app.addEventListener('click', (e) => {
   }
   const b = (e.target as Element).closest<HTMLElement>('button');
   if (!b) return;
-  if (b.hasAttribute('data-undo')) {
-    undo();
-    return;
-  }
   if (b.hasAttribute('data-restart')) {
     gallery = [];
+    discoveries.length = 0;
     go(0);
     return;
   }
-  if (b.hasAttribute('data-next')) {
-    if (unlocked) go(level + 1);
+  if (b.dataset.starter) {
+    beginNext();
+    return;
+  }
+  if (b.dataset.replay !== undefined) {
+    const order = discoveries[Number(b.dataset.replay)];
+    if (level === 0 && order) {
+      snapshot();
+      board = [...order];
+      settle(-1);
+    }
     return;
   }
   if (transition) return;
@@ -560,7 +597,8 @@ app.addEventListener('pointerdown', (e) => {
   if (!piece || !face) return;
   const from =
     face.dataset.slot === undefined ? null : Number(face.dataset.slot);
-  const word = from === null ? face.dataset.word : board[from];
+  const word =
+    face.dataset.starter ?? (from === null ? face.dataset.word : board[from]);
   if (!word) return;
   const rect = piece.getBoundingClientRect();
   drag = {
@@ -570,15 +608,48 @@ app.addEventListener('pointerdown', (e) => {
     word,
     from,
     piece,
+    starter: face.dataset.starter !== undefined,
     offsetX: e.clientX - rect.left,
     offsetY: e.clientY - rect.top,
   };
 });
+// The same socket calculation drives the guide and the actual drop.
+function markTargets(word: string, from: number | null, starter: boolean) {
+  if (starter) {
+    app.querySelector('[data-start-slot]')?.classList.add('landing');
+    return;
+  }
+  for (const place of app.querySelectorAll<HTMLElement>('[data-place]')) {
+    const i = Number(place.dataset.place);
+    if (i !== from && !(from === board.length - 1 && i === board.length))
+      place.classList.add('landing');
+  }
+  for (const port of app.querySelectorAll<HTMLButtonElement>('.port:enabled')) {
+    const shelf = port.dataset.bankPort?.split(':');
+    const [i, p] = shelf
+      ? [board.length, Number(shelf[1])]
+      : port.dataset.port!.split(',').map(Number);
+    if (socketBoard(word, i!, p!, shelf?.[0])) port.classList.add('landing');
+  }
+  if (from !== null) app.querySelector('[data-bank]')?.classList.add('landing');
+  if (
+    !app.querySelector('.rack .open.landing') &&
+    app.querySelector('.occupied.landing')
+  ) {
+    const hint = document.createElement('p');
+    hint.className = 'drag-cue';
+    hint.textContent =
+      from === null
+        ? 'Drop onto a block to replace it.'
+        : 'Drop onto a block to swap.';
+    app.querySelector('.moves')?.prepend(hint);
+  }
+}
 function dropTarget(x: number, y: number) {
-  const hit = document.elementFromPoint(x, y);
-  const port = hit?.closest<HTMLButtonElement>('.port');
-  if (port) return port.disabled ? null : port;
-  return hit?.closest<HTMLElement>('[data-place],[data-bank]') ?? null;
+  const el = document.elementFromPoint(x, y);
+  const socket = el?.closest<HTMLElement>('.port');
+  if (socket) return socket.classList.contains('landing') ? socket : null;
+  return el?.closest<HTMLElement>('.landing') ?? null;
 }
 document.addEventListener('pointermove', (e) => {
   if (!drag || drag.id !== e.pointerId) return;
@@ -595,6 +666,7 @@ document.addEventListener('pointermove', (e) => {
     drag.piece.style.height = rect.height + 'px';
     document.body.append(drag.piece);
     drag.piece.classList.add('carried');
+    markTargets(drag.word, drag.from, drag.starter);
   }
   drag.piece.style.left = e.clientX - drag.offsetX + 'px';
   drag.piece.style.top = e.clientY - drag.offsetY + 'px';
@@ -608,11 +680,23 @@ function cancel() {
     drag.spacer.replaceWith(drag.piece);
   }
   app.querySelector('.hover')?.classList.remove('hover');
+  app.querySelector('.drag-cue')?.remove();
+  for (const target of app.querySelectorAll('.landing'))
+    target.classList.remove('landing');
   drag = null;
 }
 window.addEventListener('blur', cancel);
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') cancel();
+  if (
+    (e.metaKey || e.ctrlKey) &&
+    e.key.toLowerCase() === 'z' &&
+    !e.shiftKey &&
+    history.length
+  ) {
+    e.preventDefault();
+    undo();
+  }
 });
 document.addEventListener('pointercancel', cancel);
 document.addEventListener('pointerup', (e) => {
@@ -626,6 +710,10 @@ document.addEventListener('pointerup', (e) => {
   cancel();
   skipClick = true;
   if (!target) return;
+  if (target.hasAttribute('data-start-slot')) {
+    beginNext();
+    return;
+  }
   if (target.dataset.bankPort) {
     const [op, p] = target.dataset.bankPort.split(':');
     takeSocket(op!, Number(p), word);
