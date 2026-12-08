@@ -3,20 +3,32 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Learning languages · Advent of AI Slop</title>
-    <meta name="description" content="Rearrange English words, draw with shapes, and discover Reverse Polish Notation. Day 8 of Advent of AI Slop." />
+    <title>Word magnets · Learning languages</title>
+    <meta name="description" content="Rearrange three word magnets on a fridge and see who ate what." />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Learning languages · Advent of AI Slop" />
-    <meta property="og:description" content="Rearrange English words, draw with shapes, and discover Reverse Polish Notation. Day 8 of Advent of AI Slop." />
+    <meta property="og:title" content="Word magnets · Learning languages" />
+    <meta property="og:description" content="Rearrange three word magnets on a fridge and see who ate what." />
     <meta property="og:url" content="%VITE_SITE_URL%/" />
     <meta property="og:image" content="%VITE_SITE_URL%/preview.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <script type="module" src="./src/badge.ts"></script>
-    <script type="module" src="./src/main.ts"></script>
+    <link rel="stylesheet" href="./src/style.css" />
+    <script type="module" src="./src/fridge.js"></script>
   </head>
   <body>
     <!-- day: the day of December this was made for, 1 to 24. name: the title of that day. -->
     <advent-badge day="8" name="Learning languages"></advent-badge>
-    <main id="app"></main>
+    <main id="magnets">
+      <h1>Can you rearrange this sentence?</h1>
+      <div class="fridge">
+        <div class="worktop">
+          <div class="row placed" aria-label="Sentence"></div>
+          <p class="comment" aria-live="polite"></p>
+          <div class="row loose" aria-label="Loose pieces"></div>
+          <div class="scene"><canvas class="actor" role="img"></canvas></div>
+          <div class="footnote"><button type="button" class="reset" hidden>Put the words back</button></div>
+        </div>
+      </div>
+    </main>
   </body>
 </html>

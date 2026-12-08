@@ -1,4 +1,3 @@
-// The same paper puppets play both word orders and return for the curtain call.
 type Brush = CanvasRenderingContext2D;
 const ink = '#292a27';
 function path(c: Brush, d: string, fill: string, stroke = '', width = 2) {
@@ -103,69 +102,6 @@ function alex(c: Brush, t: number, running: boolean, mouthOpen = false) {
   c.restore();
   c.restore();
 }
-function fox(c: Brush, t: number) {
-  path(
-    c,
-    'M-10 4 Q-54 15 -64 -19 Q-36 -16 -22 -4 Q-24 -19 -8 -29 Z',
-    '#b96032',
-  );
-  path(c, 'M-64 -19 Q-56 -17 -49 -15 L-48 -7 L-54 -5 Z', '#f6e5c4');
-  path(c, 'M-15 -25 Q-2 -45 15 -23 L24 9 L-24 9 Z', '#c87139');
-  path(
-    c,
-    'M-19 -47 L-21 -72 L-2 -60 L15 -62 L29 -74 L24 -52 L34 -45 L13 -32 L5 -24 L-12 -37 Z',
-    '#cb723a',
-  );
-  path(c, 'M-18 -44 L5 -34 L26 -47 L13 -32 L5 -24 Z', '#fff0d6');
-  oval(c, 6, -34, 3, 2.4, ink);
-  oval(c, -5, -48, 1.6, 2, ink);
-  oval(c, 16, -49, 1.6, 2, ink);
-  c.save();
-  c.translate(2, -61);
-  c.rotate(-0.16 + 0.14 * Math.sin(t * 2));
-  c.translate(0, -3 - 3 * Math.sin(t * 2));
-  path(c, 'M-13 1 L-10 -19 L8 -22 L14 0 Z', '#485c4c');
-  path(c, 'M-22 1 Q0 -3 23 -2 L23 2 Q0 6 -22 5 Z', ink);
-  c.restore();
-}
-export type Picture = {
-  shape: string;
-  color: string;
-  size: number;
-  jagged: boolean;
-};
-export function drawShape(c: Brush, pic: Picture) {
-  const scale = 66 * pic.size;
-  const points: [number, number][] = [];
-  for (let i = 0; i < 120; i++) {
-    const a = (2 * Math.PI * i) / 120;
-    let x = Math.sin(a),
-      y = -Math.cos(a);
-    if (pic.shape === 'heart') {
-      x = Math.sin(a) ** 3;
-      y =
-        -(
-          13 * Math.cos(a) -
-          5 * Math.cos(2 * a) -
-          2 * Math.cos(3 * a) -
-          Math.cos(4 * a)
-        ) / 17;
-    }
-    if (pic.shape === 'hexagon') {
-      const r =
-        Math.cos(Math.PI / 6) / Math.cos((a % (Math.PI / 3)) - Math.PI / 6);
-      x *= r;
-      y *= r;
-    }
-    const r = pic.jagged && i % 4 === 0 ? 0.86 : 1;
-    points.push([x * scale * r, y * scale * r]);
-  }
-  c.beginPath();
-  points.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
-  c.closePath();
-  c.fillStyle = pic.color;
-  c.fill();
-}
 function shadow(c: Brush, x: number, y: number, rx: number) {
   oval(c, x, y, rx, 4, '#d7cdbb');
 }
@@ -199,15 +135,17 @@ export function paintWords(
 ) {
   const c = frame(canvas, 330);
   if (!c) return;
-  const nouns = words.filter(word => word && word !== 'ate');
+  const nounSlots = words.filter(word => word !== 'ate');
   const eater = words.includes('ate') ? words[0] : null;
-  nouns.forEach((word, index) => {
+  nounSlots.forEach((word, index) => {
+    if (!word) return;
     c.save();
-    c.translate((index - (nouns.length - 1) / 2) * 112, 0);
+    c.translate(index === 0 ? -56 : 56, 0);
     if (word === 'Alex') {
       c.translate(0, 40);
       alex(c, 0, false, eater === word);
     } else {
+      if (eater === word) c.scale(-1, 1);
       apple(c, eater === word, 0);
     }
     c.restore();
@@ -216,66 +154,42 @@ export function paintWords(
 
 export function paint(
   canvas: HTMLCanvasElement,
-  scene: string,
+  hungry: boolean,
   t: number,
-  picture: Picture,
 ) {
-  const c = frame(canvas, scene === 'final' ? 550 : 330);
+  const c = frame(canvas, 330);
   if (!c) return;
-  if (scene === 'shape') {
-    drawShape(c, picture);
-    return;
-  }
-  if (scene === 'final') {
-    c.save();
-    c.translate(-162, 47);
-    shadow(c, -10, 10, 46);
-    fox(c, t);
-    c.restore();
-    const x = 38 + Math.sin(t * 1.45) * 40;
-    c.save();
-    c.translate(x, 25);
-    c.scale(-0.77, 0.77);
-    shadow(c, 0, 63, 33);
-    alex(c, t, true);
-    c.restore();
-    c.save();
-    c.translate(x + 97, 42 + 5 * Math.sin(t * 7));
-    apple(c, true, t);
-    c.restore();
-    return;
-  }
-  const hungry = scene === 'reverse';
+  const chase = Math.min(t / 2.8, 1);
+  const caught = Math.max(0, (chase - 0.72) / 0.28);
   const phase = (t % 5) / 5;
   const bite = Math.max(0, 1 - Math.abs(phase - 0.48) / 0.25);
-  if (scene !== 'apple') {
-    c.save();
-    c.translate(hungry ? -46 + 46 * bite : -23, 39);
-    shadow(c, 0, 64, 35);
-    if (hungry) {
-      const shrink = 1 - 0.93 * bite ** 2;
-      c.translate(0, -12 * bite);
-      c.scale(-shrink, shrink);
-    }
-    alex(c, t, hungry, scene === 'normal' && phase > 0 && phase < 0.56);
-    c.restore();
+  c.save();
+  c.translate(hungry ? 56 + 48 * chase : -56 + 28 * bite, 39);
+  if (hungry) {
+    const shrink = 1 - caught;
+    c.translate(0, -12 * caught);
+    c.scale(shrink, shrink);
   }
-  if (scene !== 'alex') {
-    c.save();
-    c.translate(
-      hungry ? 66 - 62 * bite : scene === 'apple' ? 0 : 47 - 24 * bite,
-      hungry ? 20 + Math.sin(t * 5) * 4 : -29 - 13 * bite + Math.sin(t * 1.8),
-    );
-    if (!hungry && scene !== 'apple') {
-      c.scale(0.72, 0.72);
-      if (phase > 0.48) {
-        const mask = new Path2D();
-        mask.rect(-58, -65, 118, 120);
-        mask.arc(-32, -26, 13, 0, Math.PI * 2);
-        c.clip(mask, 'evenodd');
-      }
+  shadow(c, 0, 64, 35);
+  alex(c, t, hungry, !hungry && phase > 0 && phase < 0.56);
+  c.restore();
+
+  c.save();
+  c.translate(
+    hungry ? -56 + 134 * chase : 56 - 47 * bite,
+    hungry ? 20 + Math.sin(t * 5) * 4 : -29 - 13 * bite + Math.sin(t * 1.8),
+  );
+  if (hungry) {
+    c.scale(-1, 1);
+  } else {
+    c.scale(0.72, 0.72);
+    if (phase > 0.48) {
+      const mask = new Path2D();
+      mask.rect(-58, -65, 118, 120);
+      mask.arc(-32, -26, 13, 0, Math.PI * 2);
+      c.clip(mask, 'evenodd');
     }
-    apple(c, hungry, t);
-    c.restore();
   }
+  apple(c, hungry, t);
+  c.restore();
 }
