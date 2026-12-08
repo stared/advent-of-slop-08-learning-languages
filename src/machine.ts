@@ -20,6 +20,7 @@ export interface Item {
   end: number;
   picture?: Picture;
   hue?: number;
+  shade?: string;
   value?: number;
   expr?: string;
   key?: string;
@@ -78,6 +79,7 @@ function apply(word: string, args: Item[], end: number): Item {
       ...a,
       end,
       label: word + ' ' + a.label,
+      shade: word,
       picture: {
         ...a.picture!,
         color: `hsl(${a.hue} ${word === 'dark' ? '65% 26%' : '94% 60%'})`,
@@ -95,6 +97,7 @@ function apply(word: string, args: Item[], end: number): Item {
       start: a.start,
       end,
       label: a.label + ' ' + b!.label,
+      shade: a.shade,
       picture: { ...b!.picture!, color: a.picture!.color },
     };
   const value =
@@ -152,8 +155,8 @@ export function inspect(board: Board): Frame {
         word === 'draw'
           ? 'Put a color, then a shape, before “draw”.'
           : operations.includes(word)
-            ? 'This sign needs two inputs.'
-            : `“${word}” goes after a ${holes[0]?.kind}.`;
+            ? `“${word}” needs two numbers before it.`
+            : `“${word}” goes directly after a ${holes[0]?.kind}.`;
       return;
     }
     const result = apply(word, args, index);

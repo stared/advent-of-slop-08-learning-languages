@@ -1,13 +1,13 @@
 import { celebrate, paint, paintWords } from './art.ts';
 
 import { literal, ports } from './machine.ts';
-import { lessons, evaluateLesson, showStack, pebbles, addStamp } from './lessons.js';
+import { lessons, evaluateLesson, showStack, pebbles, addStamp, placementError } from './lessons.js';
 
 let level = 0;
 let lesson = lessons[0];
 let words = lesson.words;
 let evaluation = null;
-const drawings = new Map();
+let drawings = new Map();
 let folded = new Set();
 
 function threadLayer(surface) {
@@ -84,7 +84,7 @@ let order = opening(),
   selectedRole = null,
   animation = 0,
   started = 0;
-const found = new Set();
+let found = new Set();
 const checklist = screen.querySelector('.checklist');
 const advance = screen.querySelector('.advance');
 const sentenceCount = 4;
@@ -123,16 +123,66 @@ let finished = false;
 const heading = screen.querySelector('h1');
 const gallery = screen.querySelector('.gallery');
 const stack = screen.querySelector('.stack');
-const tried = new Set();
+let tried = new Set();
+const history = new Map();
+const previous = screen.querySelector('.previous');
+const comment = screen.querySelector('.comment');
+const mark = screen.querySelector('.rejection-mark');
+let rejectionTimer;
+function clearRejection() {
+  clearTimeout(rejectionTimer);
+  door.classList.remove('rejected');
+  mark.hidden = true;
+  comment.textContent = remark || lesson.prompt || '';
+}
+function reject(message, target) {
+  clearRejection();
+  const slot = target ?? placed.querySelector('.empty') ?? placed.lastElementChild;
+  if (slot) {
+    const rect = slot.getBoundingClientRect();
+    const bounds = door.getBoundingClientRect();
+    mark.style.left = rect.right - bounds.left - 10 + 'px';
+    mark.style.top = rect.top - bounds.top - 10 + 'px';
+    mark.hidden = false;
+  }
+  comment.textContent = message;
+  // Restart the fade even if a player tries the same move twice.
+  void comment.offsetWidth;
+  door.classList.add('rejected');
+  rejectionTimer = setTimeout(clearRejection, 3200);
+}
+function refreshTasks() {
+  if (finished) return;
+  if (level) {
+    for (const row of checklist.children) {
+      const done = tried.has(row.dataset.goal);
+      row.classList.toggle('done', done);
+      if (done) row.setAttribute('aria-label', row.textContent + ', done');
+      else row.removeAttribute('aria-label');
+    }
+  }
+  const done = level ? checklist.children.length > 0 && [...checklist.children].every(row => row.classList.contains('done')) : found.size === sentenceCount;
+  advance.classList.toggle('complete', done);
+}
 const changing = screen.querySelector('.changing');
 
-function setLesson(next) {
+function setLesson(next, restart) {
+  clearRejection();
+  if (restart) {
+    history.clear();
+    found = new Set();
+  } else if (!finished) {
+    history.set(level, { order: [...order], tried, drawings, remark, scroll: gallery.scrollLeft });
+  }
+  const saved = history.get(next);
   level = next;
   finished = level === lessons.length;
   lesson = lessons[level] ?? lessons[0];
   words = finished ? [] : lesson.words;
-  order = opening();
-  remark = '';
+  order = saved?.order ?? opening();
+  remark = saved?.remark ?? '';
+  tried = saved?.tried ?? new Set();
+  drawings = saved?.drawings ?? new Map();
   selectedRole = null;
   firstSeen.clear();
   evaluation = level && !finished ? evaluateLesson(lesson, order) : null;
@@ -141,24 +191,28 @@ function setLesson(next) {
   screen.classList.toggle('finished', finished);
   screen.querySelector('.finish').hidden = !finished;
   screen.querySelector('.reset').textContent = level > 2 ? 'Put the magnets back' : 'Put the words back';
-  checklist.hidden = level !== 0;
-  checklist.setAttribute('aria-label', lesson.target ? 'Target expression' : level > 2 ? 'Operations tried' : 'Sentence discoveries');
+  checklist.hidden = finished;
+  checklist.setAttribute('aria-label', !level ? 'Sentence discoveries' : lesson.drawing ? 'Drawing tasks' : lesson.target ? 'Target expression' : 'Operations to try');
   gallery.hidden = !lesson.drawing;
   folded.clear();
-  drawings.clear();
-  gallery.replaceChildren();
-  screen.querySelector('.checklist-note').hidden = !!lesson.drawing;
-  tried.clear();
-  if (evaluation && !lesson.drawing) {
-    checklist.hidden = false;
+  gallery.replaceChildren(...drawings.values());
+  gallery.scrollLeft = saved?.scroll ?? 0;
+  if (evaluation) {
     checklist.replaceChildren();
-    for (const label of lesson.target ? [lesson.title] : ['+', '−', '×']) {
+    const goals = lesson.tasks?.map(task => [task.label, task.label]) ??
+      (lesson.target ? [[lesson.title, lesson.title]] :
+      [['+', lesson.pebbles ? 'Add two piles' : 'Add two numbers'],
+       ['−', lesson.pebbles ? 'Subtract two piles' : 'Subtract two numbers'],
+       ['×', lesson.pebbles ? 'Multiply two piles' : 'Multiply two numbers']]);
+    for (const [key,label] of goals) {
       const row = document.createElement('li');
+      row.dataset.goal = key;
       row.textContent = label;
       checklist.append(row);
     }
   }
   advance.hidden = finished;
+  previous.hidden = !level;
   stack.hidden = !evaluation || lesson.drawing;
   canvas.hidden = !!evaluation;
   screen.classList.toggle('long-expression', !!lesson.target);
@@ -170,16 +224,16 @@ function setLesson(next) {
   placed.setAttribute('aria-label', level ? 'Expression' : 'Sentence');
   heading.textContent = finished ? 'Congrats, you’ve learned Reverse Polish Notation.' : lesson.target ? 'Can you build this expression?' : lesson.title;
   if (!level) {
-    found.clear();
     updateChecklist();
   }
+  refreshTasks();
   render();
   heading.focus({preventScroll:true});
 }
-async function go(next) {
+async function go(next, restart = false) {
   if (door.inert) return;
   if (reduced.matches) {
-    setLesson(next);
+    setLesson(next, restart);
     return;
   }
   door.inert = true;
@@ -189,7 +243,7 @@ async function go(next) {
     { duration: 230, easing: 'ease-in-out', fill: 'forwards' });
   try {
     await swing.finished;
-    setLesson(next);
+    setLesson(next, restart);
     const shut = door.animate([
       { transform: open, easing: 'ease-in' },
       { transform: closed, offset: 0.75 },
@@ -211,7 +265,8 @@ async function go(next) {
 advance.addEventListener('click', () => {
   if (!finished) go(level + 1);
 });
-screen.querySelector('.back').addEventListener('click', () => go(0));
+previous.addEventListener('click', () => go(level - 1));
+screen.querySelector('.restart').addEventListener('click', () => go(0, true));
 const firstSeen = new Map();
 function draw() {
   cancelAnimationFrame(animation);
@@ -422,6 +477,19 @@ async function foldDrawingInputs({ frame, drawing }) {
   const key = JSON.stringify(drawing.picture);
   if (!drawings.has(key)) drawings.set(key, addStamp(gallery, drawing));
   gallery.scrollLeft = drawings.get(key).offsetLeft;
+  for (const task of lesson.tasks) {
+    if (task.matches(drawing)) tried.add(task.label);
+  }
+  refreshTasks();
+}
+function place(candidate, target) {
+  const error = placementError(lesson, candidate);
+  if (error) {
+    reject(error, target);
+    return;
+  }
+  order = candidate;
+  changed();
 }
 function move(word, destination) {
   if (!words.includes(word)) return;
@@ -436,12 +504,17 @@ function move(word, destination) {
         ? order.indexOf(null)
         : order.indexOf(destination);
     if (index < 0 || source === index) return;
-    if (source >= 0) order[source] = order[index];
-    order[index] = word;
+    const candidate = [...order];
+    if (source >= 0) candidate[source] = order[index];
+    candidate[index] = word;
+    const target = destination && placed.querySelector(`[data-word="${destination}"]`);
+    place(candidate, target || null);
+    return;
   }
   changed();
 }
 function changed() {
+  clearRejection();
   selectedRole = null;
   started = performance.now();
   remark = '';
@@ -450,7 +523,7 @@ function changed() {
     remark = evaluation.message;
     if (evaluation.solved && !lesson.drawing) {
       tried.add(lesson.target ? lesson.title : order.filter(Boolean).at(-1));
-      for (const row of checklist.children) row.classList.toggle('done', tried.has(row.textContent));
+      refreshTasks();
     }
     render();
     return;
@@ -462,6 +535,7 @@ function changed() {
     if (!found.has(sentence)) {
       found.add(sentence);
       updateChecklist();
+      refreshTasks();
     }
     remark = found.size < sentenceCount ? 'What other order works?' : '';
   }
@@ -472,7 +546,11 @@ function acceptsInput(operator, role, word) {
   return ports(operator)[role]?.kind === literal(word, 0)?.kind;
 }
 function fillRole(word, role, operator) {
-  if (!acceptsInput(operator, role, word)) return;
+  const target = placed.querySelector(`[data-word="${operator}"] [data-role="${role}"]`);
+  if (!acceptsInput(operator, role, word)) {
+    reject(level ? 'This socket takes a number.' : 'This socket takes a person or a thing.', target);
+    return;
+  }
   if (level) {
     const operatorIndex = order.indexOf(operator);
     const sockets = evaluation.frame.sockets.get(operatorIndex);
@@ -482,15 +560,21 @@ function fillRole(word, role, operator) {
       return;
     }
     const source = order.indexOf(word);
-    if (!input && sockets.some(p => p.item?.end === source)) return;
+    if (!input && sockets.some(p => p.item?.end === source)) {
+      reject('That number already fills the other socket.', target);
+      return;
+    }
     const following = sockets.slice(role + 1).find(p => p.item);
     const position = input?.start ?? following?.item.start ?? operatorIndex;
     const before = order.slice(0, position).filter(w => w && w !== word);
     const after = order.slice(input ? input.end + 1 : position).filter(w => w && w !== word);
-    if (before.length + after.length >= lesson.slots) return;
-    order = [...before, word, ...after];
-    while (order.length < lesson.slots) order.push(null);
-    changed();
+    if (before.length + after.length >= lesson.slots) {
+      reject('Make room for another number first.', target);
+      return;
+    }
+    const candidate = [...before, word, ...after];
+    while (candidate.length < lesson.slots) candidate.push(null);
+    place(candidate, target);
     return;
   }
   if (word === 'ate' || !words.includes(word)) return;
@@ -498,21 +582,23 @@ function fillRole(word, role, operator) {
   if (board[0] === 'ate') {
     if (role !== 0) return;
     const object = board.find(w => w && w !== word && w !== 'ate');
-    order = [word, 'ate', object ?? null];
-    changed();
+    place([word, 'ate', object ?? null], target);
     return;
   }
   const indices = roles(board);
   if (role === 1 && !board[indices[0]]) return;
   const to = indices[role],
     from = board.indexOf(word);
-  if (role === 1 && from === indices[0] && !board[to]) return;
+  if (role === 1 && from === indices[0] && !board[to]) {
+    reject('That word already fills the other socket.', target);
+    return;
+  }
   if (from >= 0 && from !== to) board[from] = board[to];
   board[to] = word;
-  order = board;
-  changed();
+  place(board, target);
 }
 async function putWordsBack() {
+  clearRejection();
   const origins = new Map(
     [...placed.querySelectorAll('[data-word]')].map(piece => {
       let origin = piece;
@@ -664,7 +750,8 @@ screen.addEventListener('click', (e) => {
     release();
     suppressClick = true;
     if (port) {
-      if (!port.disabled) fillRole(word, Number(port.dataset.role), onto);
+      if (port.disabled) reject('Fill the first socket first.', port);
+      else fillRole(word, Number(port.dataset.role), onto);
       return;
     }
     if (row === placed && (onto || hit?.closest('.empty')))

@@ -197,7 +197,7 @@ span.role { display: grid; place-items: center; cursor: grab; pointer-events: no
   font: 600 13px/8px system-ui;
 }
 .checklist li:empty::after { content: ''; width: 65%; border-bottom: 1px solid #d5dad4; }
-.advance {
+.previous, .advance {
   position: absolute;
   bottom: 3px;
   right: 13px;
@@ -286,7 +286,7 @@ span.role { display: grid; place-items: center; cursor: grab; pointer-events: no
 
 .finished :is(.row, .comment, .reset, .threads) { visibility: hidden; }
 .finish p { font: 19px/1.35 Georgia, serif; }
-.back {
+.restart {
   border: 0;
   background: transparent;
   padding: 8px 0;
@@ -387,3 +387,32 @@ h1 { height: 2.1em; margin: 0 0 14px; display: flex; align-items: flex-end; }
 
 .placed [data-into-socket] { position: relative; z-index: 1; pointer-events: none; }
 .role canvas { display: block; width: 100%; height: 100%; }
+
+.previous { left: 13px; right: auto; }
+.checklist li.done[data-goal] { text-decoration: line-through; text-decoration-color: #708276; }
+.advance.complete { font-weight: 750; text-decoration-thickness: 2px; }
+.rejection-mark {
+  position: absolute;
+  z-index: 7;
+  pointer-events: none;
+  background: #fffffb;
+  color: #962e2b;
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  text-align: center;
+  font: 700 20px/18px system-ui;
+}
+.rejected .comment { color: #872925; }
+@media (prefers-reduced-motion: no-preference) {
+  .advance.complete { animation: next-ready 1s ease-in-out 3; }
+  @keyframes next-ready { 50% { scale: 1.12; color: #43724b; } }
+  .rejected :is(.comment,.rejection-mark) { animation: rejection-fade 3.2s forwards; }
+  @keyframes rejection-fade { 0%, 82% { opacity: 1; } 100% { opacity: 0; } }
+}
+@media (max-width: 390px) {
+  .later:has(.gallery:not([hidden])) .unit { height: 66px; }
+  .later [data-word='draw'] .holes { grid-template-columns: 1fr; gap: 1px; margin-bottom: 0; }
+  .later [data-word='draw'] .role { width: 22px; font-size: 8px; }
+
+}

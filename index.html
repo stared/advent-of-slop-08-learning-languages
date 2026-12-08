@@ -24,6 +24,7 @@
         <div class="worktop">
           <button type="button" class="reset" disabled>Put the words back</button>
           <div class="row placed" aria-label="Sentence"></div>
+          <span class="rejection-mark" aria-hidden="true" hidden>×</span>
           <p class="comment" aria-live="polite"></p>
           <div class="row loose" aria-label="Loose pieces"></div>
           <div class="notes">
@@ -31,7 +32,7 @@
               <ul class="checklist" aria-label="Sentence discoveries"></ul>
               <section class="finish" hidden>
                 <p><span class="changing">math</span> is not weird :)</p>
-                <button type="button" class="back">Play again</button>
+                <button type="button" class="restart">Play again</button>
               </section>
             </div>
             <div class="scene">
@@ -40,6 +41,7 @@
               <div class="stack" aria-live="polite" hidden></div>
             </div>
           </div>
+          <button type="button" class="previous" hidden>Back</button>
           <button type="button" class="advance">Next</button>
         </div>
       </div>
