@@ -6,7 +6,7 @@ One small web page, made for one day of [Advent of AI Slop](https://advent-of-sl
 
 ## What is here
 
-- `index.html` and `src/main.ts`: the page.
+- `index.html` and `src/fridge.js`: the page.
 - `src/badge.ts`: the label in the top right corner, "Advent of AI Slop", the number of the day and its title, which
   link to the calendar and to the day, and "Share", which offers this page to X, LinkedIn, Bluesky and Facebook,
   or copies its link.
@@ -29,6 +29,10 @@ The page is served from `https://<login>.github.io/<repository>/`, so:
 
 - Links and file paths are relative (`./`), never starting with `/`.
 - There is no server. Everything runs in the browser, and anything in the page, API keys included, is public.
+
+## Stable game layout
+
+At a given viewport size, keep the fridge, clipped cards, and play areas the same size and in the same position throughout play and across lessons. Reserve space for changing text, drawings, results and controls such as Continue. Check the empty, filled and unlocked states on both narrow and wide screens.
 
 ## README
 

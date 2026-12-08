@@ -128,24 +128,45 @@ function frame(canvas: HTMLCanvasElement, sceneWidth: number) {
   return c;
 }
 
+type InkProgress = Partial<Record<string, number>>;
+
+// Lay down the illustration in short, alternating passes across the paper.
+function revealInk(c: Brush, progress: number | undefined, top: number, bottom: number, halfWidth: number) {
+  if (progress === undefined || progress >= 1) return;
+  const passes = 9;
+  const step = progress * passes;
+  const row = Math.floor(step);
+  const height = (bottom - top) / passes;
+  const y = top + row * height;
+  const width = 2 * halfWidth * (step - row);
+  c.rotate(-0.09);
+  c.beginPath();
+  c.rect(-halfWidth, top, 2 * halfWidth, y - top);
+  c.rect(row % 2 ? halfWidth - width : -halfWidth, y, width, height);
+  c.clip();
+  c.rotate(0.09);
+}
+
 // A noun introduces a character. The verb changes the eater's expression.
 export function paintWords(
   canvas: HTMLCanvasElement,
-  words: (string | null)[],
+  nounSlots: (string | null)[],
+  eater: string | null = null,
+  ink: InkProgress = {},
 ) {
   const c = frame(canvas, 330);
   if (!c) return;
-  const nounSlots = words.filter(word => word !== 'ate');
-  const eater = words.includes('ate') ? words[0] : null;
   nounSlots.forEach((word, index) => {
     if (!word) return;
     c.save();
     c.translate(index === 0 ? -56 : 56, 0);
     if (word === 'Alex') {
       c.translate(0, 40);
+      revealInk(c, ink[word], -155, 75, 74);
       alex(c, 0, false, eater === word);
     } else {
       if (eater === word) c.scale(-1, 1);
+      revealInk(c, ink[word], -60, 48, 52);
       apple(c, eater === word, 0);
     }
     c.restore();
@@ -156,6 +177,7 @@ export function paint(
   canvas: HTMLCanvasElement,
   hungry: boolean,
   t: number,
+  ink: InkProgress = {},
 ) {
   const c = frame(canvas, 330);
   if (!c) return;
@@ -170,6 +192,7 @@ export function paint(
     c.translate(0, -12 * caught);
     c.scale(shrink, shrink);
   }
+  revealInk(c, ink.Alex, -155, 75, 74);
   shadow(c, 0, 64, 35);
   alex(c, t, hungry, !hungry && phase > 0 && phase < 0.56);
   c.restore();
@@ -190,6 +213,96 @@ export function paint(
       c.clip(mask, 'evenodd');
     }
   }
+  revealInk(c, ink['an apple'], -60, 48, 52);
   apple(c, hungry, t);
+  c.restore();
+}
+
+function fox(c: Brush, t: number) {
+  path(
+    c,
+    'M-10 4 Q-54 15 -64 -19 Q-36 -16 -22 -4 Q-24 -19 -8 -29 Z',
+    '#b96032',
+  );
+  path(c, 'M-64 -19 Q-56 -17 -49 -15 L-48 -7 L-54 -5 Z', '#f6e5c4');
+  path(c, 'M-15 -25 Q-2 -45 15 -23 L24 9 L-24 9 Z', '#c87139');
+  path(
+    c,
+    'M-19 -47 L-21 -72 L-2 -60 L15 -62 L29 -74 L24 -52 L34 -45 L13 -32 L5 -24 L-12 -37 Z',
+    '#cb723a',
+  );
+  path(c, 'M-18 -44 L5 -34 L26 -47 L13 -32 L5 -24 Z', '#fff0d6');
+  oval(c, 6, -34, 3, 2.4, ink);
+  oval(c, -5, -48, 1.6, 2, ink);
+  oval(c, 16, -49, 1.6, 2, ink);
+  c.save();
+  c.translate(2, -61);
+  c.rotate(-0.16 + 0.14 * Math.sin(t * 2));
+  c.translate(0, -3 - 3 * Math.sin(t * 2));
+  path(c, 'M-13 1 L-10 -19 L8 -22 L14 0 Z', '#485c4c');
+  path(c, 'M-22 1 Q0 -3 23 -2 L23 2 Q0 6 -22 5 Z', ink);
+  c.restore();
+}
+export type Picture = {
+  shape: string;
+  color: string;
+  size: number;
+  jagged: boolean;
+};
+export function drawShape(c: Brush, pic: Picture) {
+  const scale = 66 * pic.size;
+  const points: [number, number][] = [];
+  for (let i = 0; i < 120; i++) {
+    const a = (2 * Math.PI * i) / 120;
+    let x = Math.sin(a),
+      y = -Math.cos(a);
+    if (pic.shape === 'heart') {
+      x = Math.sin(a) ** 3;
+      y =
+        -(
+          13 * Math.cos(a) -
+          5 * Math.cos(2 * a) -
+          2 * Math.cos(3 * a) -
+          Math.cos(4 * a)
+        ) / 17;
+    }
+    if (pic.shape === 'hexagon') {
+      const r =
+        Math.cos(Math.PI / 6) / Math.cos((a % (Math.PI / 3)) - Math.PI / 6);
+      x *= r;
+      y *= r;
+    }
+    const r = pic.jagged && i % 4 === 0 ? 0.86 : 1;
+    points.push([x * scale * r, y * scale * r]);
+  }
+  c.beginPath();
+  points.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+  c.closePath();
+  c.fillStyle = pic.color;
+  c.fill();
+}
+
+export function stamp(canvas: HTMLCanvasElement, picture: Picture) {
+  const c = frame(canvas, 214);
+  if (c) drawShape(c, picture);
+}
+
+export function celebrate(canvas: HTMLCanvasElement, t: number) {
+  const c = frame(canvas, 510);
+  if (!c) return;
+  c.save();
+  c.translate(-150, 44);
+  fox(c, t);
+  c.restore();
+  const x = Math.sin(t * 1.4) * 28;
+  c.save();
+  c.translate(x, 35 + Math.sin(t * 6) * 3);
+  c.scale(-0.9, 0.9);
+  apple(c, true, t);
+  c.restore();
+  c.save();
+  c.translate(x + 95, 29);
+  c.scale(0.82, 0.82);
+  alex(c, t, true);
   c.restore();
 }

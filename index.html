@@ -4,10 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Word magnets · Learning languages</title>
-    <meta name="description" content="Rearrange three word magnets on a fridge and see who ate what." />
+    <meta name="description" content="Rearrange word magnets, draw shapes, and discover Reverse Polish Notation on a fridge." />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Word magnets · Learning languages" />
-    <meta property="og:description" content="Rearrange three word magnets on a fridge and see who ate what." />
+    <meta property="og:description" content="Rearrange word magnets, draw shapes, and discover Reverse Polish Notation on a fridge." />
     <meta property="og:url" content="%VITE_SITE_URL%/" />
     <meta property="og:image" content="%VITE_SITE_URL%/preview.png" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -19,14 +19,28 @@
     <!-- day: the day of December this was made for, 1 to 24. name: the title of that day. -->
     <advent-badge day="8" name="Learning languages"></advent-badge>
     <main id="magnets">
-      <h1>Can you rearrange this sentence?</h1>
+      <h1 tabindex="-1">Can you rearrange this sentence?</h1>
       <div class="fridge">
         <div class="worktop">
+          <button type="button" class="reset" disabled>Put the words back</button>
           <div class="row placed" aria-label="Sentence"></div>
           <p class="comment" aria-live="polite"></p>
           <div class="row loose" aria-label="Loose pieces"></div>
-          <div class="scene"><canvas class="actor" role="img"></canvas></div>
-          <div class="footnote"><button type="button" class="reset" hidden>Put the words back</button></div>
+          <div class="notes">
+            <div class="checklist-note">
+              <ul class="checklist" aria-label="Sentence discoveries"></ul>
+              <section class="finish" hidden>
+                <p><span class="changing">math</span> is not weird :)</p>
+                <button type="button" class="back">Play again</button>
+              </section>
+            </div>
+            <div class="scene">
+              <canvas class="actor" role="img"></canvas>
+              <div class="gallery" role="group" aria-label="Your drawings" hidden></div>
+              <div class="stack" aria-live="polite" hidden></div>
+            </div>
+          </div>
+          <button type="button" class="advance">Next</button>
         </div>
       </div>
     </main>

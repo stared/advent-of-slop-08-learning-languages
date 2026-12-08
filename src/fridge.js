@@ -1,6 +1,14 @@
-import { paint, paintWords } from './art.ts';
+import { celebrate, paint, paintWords } from './art.ts';
 
-const words = ['Alex', 'ate', 'an apple'];
+import { literal, ports } from './machine.ts';
+import { lessons, evaluateLesson, showStack, pebbles, addStamp } from './lessons.js';
+
+let level = 0;
+let lesson = lessons[0];
+let words = lesson.words;
+let evaluation = null;
+const drawings = new Map();
+let folded = new Set();
 
 function threadLayer(surface) {
   const ns = 'http://www.w3.org/2000/svg';
@@ -8,65 +16,239 @@ function threadLayer(surface) {
   layer.classList.add('threads');
   layer.setAttribute('aria-hidden', 'true');
   surface.append(layer);
+  const threads = new Map();
+  let frame = 0;
+
+  function paintThreads(now) {
+    cancelAnimationFrame(frame);
+    let extending = false;
+    for (const thread of threads.values()) {
+      const { x, y, endX, endY, path, startPin, endPin } = thread;
+      const progress = reduced.matches ? 1 : Math.min(1, Math.max(0, now - thread.start) / 360);
+      const reach = 1 - (1 - progress) ** 2;
+      const dx = (endX - x) * reach;
+      const dy = (endY - y) * reach;
+      const span = Math.hypot(dx, dy);
+      // A stretched thread is taut. Bringing the pins closer gives it slack.
+      const length = thread.restLength * reach;
+      const slack = Math.sqrt(Math.max(0, length * length - span * span));
+      const sag = Math.min(44, slack * 0.6) * Math.abs(dx) / Math.max(1, span);
+      path.setAttribute('d', `M ${x} ${y} q ${dx / 2} ${dy / 2 + 2 * sag} ${dx} ${dy}`);
+      startPin.setAttribute('cx', x);
+      startPin.setAttribute('cy', y);
+      endPin.setAttribute('cx', x + dx);
+      endPin.setAttribute('cy', y + dy);
+      if (progress < 1) extending = true;
+    }
+    if (extending) frame = requestAnimationFrame(paintThreads);
+  }
+
   return (pairs) => {
-    layer.replaceChildren();
     const bounds = layer.getBoundingClientRect();
-    if (!bounds.width) return;
-    for (const [socket, word] of pairs) {
+    const active = new Set();
+    for (const [socket, word] of bounds.width ? pairs : []) {
+      const key = socket.closest('[data-word]').dataset.word + ':' + socket.dataset.role + ':' + word.dataset.word;
       const a = socket.getBoundingClientRect(), b = word.getBoundingClientRect();
-      const x1 = a.left + a.width / 2 - bounds.left, y1 = a.top + 2 - bounds.top;
-      const x2 = b.left + b.width / 2 - bounds.left, y2 = b.top + 4 - bounds.top;
-      const lift = Math.min(37, 10 + Math.abs(x2 - x1) / 7);
-      const top = Math.min(y1, y2) - lift;
-      const string = document.createElementNS(ns, 'path');
-      string.setAttribute('d', `M ${x1} ${y1} C ${x1} ${top}, ${x2} ${top}, ${x2} ${y2}`);
-      layer.append(string);
-      for (const [x, y] of [[x1, y1], [x2, y2]]) {
-        const pin = document.createElementNS(ns, 'circle');
-        pin.setAttribute('cx', x);
-        pin.setAttribute('cy', y);
-        pin.setAttribute('r', '2.7');
-        layer.append(pin);
+      const x = a.left + a.width / 2 - bounds.left, y = a.top + 2 - bounds.top;
+      const endX = b.left + b.width / 2 - bounds.left, endY = b.top + 4 - bounds.top;
+      let thread = threads.get(key);
+      if (!thread) {
+        const group = document.createElementNS(ns, 'g');
+        const path = document.createElementNS(ns, 'path');
+        const startPin = document.createElementNS(ns, 'circle');
+        const endPin = document.createElementNS(ns, 'circle');
+        startPin.setAttribute('r', '2.7');
+        endPin.setAttribute('r', '2.7');
+        group.append(path, startPin, endPin);
+        layer.append(group);
+        thread = { group, path, startPin, endPin, start: performance.now(),
+          restLength: Math.hypot(endX - x, endY - y) + 2 };
+        threads.set(key, thread);
+      }
+      Object.assign(thread, { x, y, endX, endY });
+      active.add(key);
+    }
+    for (const [key, thread] of threads) {
+      if (!active.has(key)) {
+        thread.group.remove();
+        threads.delete(key);
       }
     }
+    paintThreads(performance.now());
   };
 }
 
 const screen = document.getElementById('magnets');
-const opening = () => [null, null, null];
+const opening = () => Array(lesson.slots).fill(null);
 let order = opening(),
   selectedRole = null,
   animation = 0,
   started = 0;
 const found = new Set();
+const checklist = screen.querySelector('.checklist');
+const advance = screen.querySelector('.advance');
+const sentenceCount = 4;
+function updateChecklist() {
+  const sentences = [...found];
+  checklist.replaceChildren();
+  for (let i = 0; i < sentenceCount; i++) {
+    const row = document.createElement('li');
+    const sentence = sentences[i];
+    if (sentence) {
+      row.textContent = sentence[0].toUpperCase() + sentence.slice(1) + '.';
+      row.className = 'done';
+    } else {
+      row.setAttribute('aria-label', 'Undiscovered sentence');
+    }
+    checklist.append(row);
+  }
+}
+updateChecklist();
 let remark = '';
 const placed = screen.querySelector('.placed'),
   loose = screen.querySelector('.loose');
 const canvas = screen.querySelector('.actor');
-const connect = threadLayer(screen.querySelector('.worktop'));
+const door = screen.querySelector('.worktop');
+const connect = threadLayer(door);
 function drawThreads() {
-  const verb = placed.querySelector('.op');
   const pairs = [];
-  if (verb) {
-    for (const [role, slot] of roles(order).entries()) {
-      const word = placed.querySelector(`[data-word="${order[slot]}"]`);
-      if (word) pairs.push([verb.querySelector(`[data-role="${role}"]`), word]);
-    }
+  for (const socket of placed.querySelectorAll('[data-input]')) {
+    const word = placed.querySelector(`[data-word="${socket.dataset.input}"]`);
+    if (word) pairs.push([socket, word]);
   }
   connect(pairs);
 }
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+let finished = false;
+const heading = screen.querySelector('h1');
+const gallery = screen.querySelector('.gallery');
+const stack = screen.querySelector('.stack');
+const tried = new Set();
+const changing = screen.querySelector('.changing');
+
+function setLesson(next) {
+  level = next;
+  finished = level === lessons.length;
+  lesson = lessons[level] ?? lessons[0];
+  words = finished ? [] : lesson.words;
+  order = opening();
+  remark = '';
+  selectedRole = null;
+  firstSeen.clear();
+  evaluation = level && !finished ? evaluateLesson(lesson, order) : null;
+  started = performance.now();
+  screen.classList.toggle('later', level > 0 && !finished);
+  screen.classList.toggle('finished', finished);
+  screen.querySelector('.finish').hidden = !finished;
+  screen.querySelector('.reset').textContent = level > 2 ? 'Put the magnets back' : 'Put the words back';
+  checklist.hidden = level !== 0;
+  checklist.setAttribute('aria-label', lesson.target ? 'Target expression' : level > 2 ? 'Operations tried' : 'Sentence discoveries');
+  gallery.hidden = !lesson.drawing;
+  folded.clear();
+  drawings.clear();
+  gallery.replaceChildren();
+  screen.querySelector('.checklist-note').hidden = !!lesson.drawing;
+  tried.clear();
+  if (evaluation && !lesson.drawing) {
+    checklist.hidden = false;
+    checklist.replaceChildren();
+    for (const label of lesson.target ? [lesson.title] : ['+', '−', '×']) {
+      const row = document.createElement('li');
+      row.textContent = label;
+      checklist.append(row);
+    }
+  }
+  advance.hidden = finished;
+  stack.hidden = !evaluation || lesson.drawing;
+  canvas.hidden = !!evaluation;
+  screen.classList.toggle('long-expression', !!lesson.target);
+  sizeMagnets();
+  placed.style.setProperty('--slots', lesson.slots);
+  const columns = words.length > 7 ? 4 : 3;
+  loose.style.setProperty('--bank-columns', columns);
+  loose.style.setProperty('--bank-rows', Math.max(1, Math.ceil(words.length / columns)));
+  placed.setAttribute('aria-label', level ? 'Expression' : 'Sentence');
+  heading.textContent = finished ? 'Congrats, you’ve learned Reverse Polish Notation.' : lesson.target ? 'Can you build this expression?' : lesson.title;
+  if (!level) {
+    found.clear();
+    updateChecklist();
+  }
+  render();
+  heading.focus({preventScroll:true});
+}
+async function go(next) {
+  if (door.inert) return;
+  if (reduced.matches) {
+    setLesson(next);
+    return;
+  }
+  door.inert = true;
+  const closed = 'perspective(1600px) rotateY(0deg)';
+  const open = 'perspective(1600px) rotateY(-89deg)';
+  const swing = door.animate([{ transform: closed }, { transform: open }],
+    { duration: 230, easing: 'ease-in-out', fill: 'forwards' });
+  try {
+    await swing.finished;
+    setLesson(next);
+    const shut = door.animate([
+      { transform: open, easing: 'ease-in' },
+      { transform: closed, offset: 0.75 },
+      { transform: 'perspective(1600px) rotateY(-1.5deg)', offset: 0.86 },
+      { transform: closed },
+    ], 340);
+    swing.cancel();
+    const landings = [...loose.children].map(piece => piece.animate([
+      { translate: '0 0' },
+      { translate: '0 -3px', offset: 0.3 },
+      { translate: '0 0' },
+    ], { delay: 250, duration: 130 }));
+    await Promise.all([shut, ...landings].map(effect => effect.finished));
+  } finally {
+    swing.cancel();
+    door.inert = false;
+  }
+}
+advance.addEventListener('click', () => {
+  if (!finished) go(level + 1);
+});
+screen.querySelector('.back').addEventListener('click', () => go(0));
+const firstSeen = new Map();
 function draw() {
   cancelAnimationFrame(animation);
+  if (finished) {
+    const t = reduced.matches ? 0 : (performance.now() - started) / 1000;
+    celebrate(canvas, t);
+    canvas.setAttribute('aria-label', 'A fox tips its hat as the apple chases Alex.');
+    const subject = Math.floor(t / 2.4) % 2 ? 'language' : 'math';
+    if (changing.textContent !== subject) changing.textContent = subject;
+    if (!reduced.matches) animation = requestAnimationFrame(draw);
+    return;
+  }
+  if (evaluation) {
+    if (!lesson.drawing) showStack(stack, evaluation.frame, lesson);
+    return;
+  }
   if (order[0] === 'ate') {
+    firstSeen.clear();
     paintWords(canvas, []);
     canvas.setAttribute('aria-label', 'No eating scene yet');
     return;
   }
   const complete = order.every(Boolean);
   const nouns = order.filter((w) => w && w !== 'ate');
-  const reverse = nouns[0] === 'an apple';
-  const eater = order.includes('ate') ? order[0] : null;
+  const now = performance.now();
+  const ink = {};
+  for (const word of ['Alex', 'an apple']) {
+    if (!nouns.includes(word)) {
+      firstSeen.delete(word);
+      continue;
+    }
+    if (!firstSeen.has(word)) firstSeen.set(word, now);
+    ink[word] = reduced.matches ? 1 : Math.min(1, (now - firstSeen.get(word)) / 420);
+  }
+  const slots = roles(order);
+  const eater = order[slots[0]];
+  const reverse = eater === 'an apple';
   const text = complete
     ? reverse
       ? 'An apple ate Alex.'
@@ -76,24 +258,28 @@ function draw() {
       : nouns.join(' and ');
   canvas.setAttribute('aria-label', text || 'Empty scene');
   if (!complete) {
-    paintWords(canvas, order);
+    paintWords(canvas, slots.length ? slots.map(slot => order[slot]) : order, eater, ink);
+    if (Object.values(ink).some(value => value < 1)) animation = requestAnimationFrame(draw);
     return;
   }
   const t = Math.min(3.2, (performance.now() - started) / 1000);
   const stillFrame = reverse ? 1.3 : 2.75;
-  paint(canvas, reverse, reduced.matches ? stillFrame : t);
+  paint(canvas, reverse, reduced.matches ? stillFrame : t, ink);
   if (!reduced.matches && t < 3.2)
     animation = requestAnimationFrame(draw);
 }
-// Physical slots remain fixed, including when a noun is removed from the middle.
+// English allows both subject–verb–object and fronted object–subject–verb.
+// Each pair gives the physical slots for “who?” and “what?”, in that order.
 function roles(board) {
-  const verb = board.indexOf('ate');
-  return verb === 0 ? [] : [0, 1, 2].filter((i) => i !== verb);
+  if (board[1] === 'ate') return [0, 2];
+  if (board[2] === 'ate') return [1, 0];
+  return [];
 }
-function verbPreview() {
-  const board = [...order];
-  if (!board.includes('ate')) board[board.indexOf(null)] = 'ate';
-  return board;
+function sizeMagnets() {
+  if (!level || finished) return;
+  const columns = Math.max(lesson.slots, words.length > 7 ? 4 : 3);
+  const width = Math.min(90, (loose.clientWidth - 5 * (columns - 1)) / columns);
+  screen.style.setProperty('--tile-width', width + 'px');
 }
 function render() {
   placed.replaceChildren();
@@ -103,25 +289,37 @@ function render() {
     ...words.filter((x) => !order.includes(x)),
   ]) {
     const piece = document.createElement('span');
-    piece.className = 'unit' + (w === 'ate' ? ' op' : '');
+    const labels = w === 'ate' ? ['who?', 'what?'] : ports(w).map(p => p.label);
+    piece.className = 'unit' + (labels.length ? ' op' : '');
     piece.dataset.word = w;
     piece.setAttribute('aria-label', w);
-    if (w === 'ate') {
+    const inSentence = order.includes(w);
+    if (labels.length) {
       const holes = document.createElement('span');
       holes.className = 'holes';
-      const board = verbPreview(),
-        indices = roles(board);
-      for (const [role, label] of ['who?', 'what?'].entries()) {
-        const value = board[indices[role]];
+      const indices = roles(order);
+      for (const [role, label] of labels.entries()) {
+        if (!inSentence || lesson.drawing) {
+          const labelOnly = document.createElement('span');
+          labelOnly.className = 'role';
+          labelOnly.textContent = label;
+          holes.append(labelOnly);
+          continue;
+        }
+        const operand = evaluation?.frame.sockets.get(order.indexOf(w))?.[role]?.item;
+        const value = level ? order[operand?.end] : order[indices[role]];
         const port = document.createElement('button');
         port.type = 'button';
-        port.className = value && order.includes('ate') ? 'role bound' : 'role';
+        port.className = value ? 'role bound' : 'role';
         port.textContent = label;
         port.dataset.role = role;
-        port.disabled = role === 1 && !board[indices[0]];
+        if (value) port.dataset.input = value;
+        port.disabled = role > 0 && (level
+          ? !evaluation.frame.sockets.get(order.indexOf(w))?.[0]?.item
+          : !order[indices[0]]);
         port.setAttribute(
           'aria-pressed',
-          String(selectedRole === role),
+          String(selectedRole?.word === w && selectedRole.role === role),
         );
         port.setAttribute(
           'aria-label',
@@ -135,26 +333,95 @@ function render() {
     face.type = 'button';
     face.className = 'word-face';
     face.setAttribute('aria-label', w);
-    face.textContent = w;
+    if (lesson.pebbles && /^\d+$/.test(w)) {
+      face.append(pebbles(Number(w)));
+      face.setAttribute('aria-label', w + ' pebbles');
+    } else face.textContent = w;
     piece.append(face);
     // Give words permanent homes; lifting one must not change its neighbours' coordinates.
-    const inSentence = order.includes(w);
-    piece.style.gridColumn =
-      (inSentence ? order.indexOf(w) : words.indexOf(w)) + 1;
+    const home = words.indexOf(w);
+    if (!inSentence && level) {
+      const columns = words.length > 7 ? 4 : 3;
+      piece.style.gridColumn = home % columns + 1;
+      piece.style.gridRow = Math.floor(home / columns) + 1;
+      piece.style.setProperty('--tilt', [-4, 3, -2, 4, -3][home % 5] + 'deg');
+    } else {
+      piece.style.gridColumn = (inSentence ? order.indexOf(w) : home) + 1;
+    }
     (inSentence ? placed : loose).append(piece);
   }
   const firstGap = order.indexOf(null);
-  if (firstGap >= 0) {
+  if (!finished && !evaluation?.drawing && firstGap >= 0) {
     const slot = document.createElement('span');
     slot.className = 'unit empty';
     slot.textContent = 'Drop here';
     slot.style.gridColumn = firstGap + 1;
     placed.append(slot);
   }
-  screen.querySelector('.comment').textContent = remark;
-  screen.querySelector('.reset').hidden = order.every((w) => !w);
+  screen.querySelector('.comment').textContent = remark || lesson.prompt || '';
+  screen.querySelector('.reset').disabled = order.every((w) => !w);
   drawThreads();
   draw();
+  if (lesson.drawing) foldDrawingInputs(evaluation);
+}
+function showInput(socket, label, item) {
+  socket.setAttribute('role', 'img');
+  socket.setAttribute('aria-label', label + ' ' + item.label);
+  socket.title = item.label;
+  socket.replaceChildren();
+  if (item.kind === 'color') socket.style.background = item.picture.color;
+  else addStamp(socket, item);
+}
+function flyInto(piece, socket, delay) {
+  const from = piece.getBoundingClientRect();
+  const to = socket.getBoundingClientRect();
+  const dx = to.x + to.width / 2 - from.x - from.width / 2;
+  const dy = to.y + to.height / 2 - from.y - from.height / 2;
+  const scale = Math.min(to.width / from.width, to.height / from.height);
+  return piece.animate([
+    { transform: 'none' },
+    { transform: `translate(${dx * .66}px, ${dy - 18}px) scale(.65)`, offset: .63 },
+    { transform: `translate(${dx}px, ${dy}px) scale(${scale})` },
+  ], { duration: 330, delay, easing: 'ease-in-out', fill: 'forwards' });
+}
+async function foldDrawingInputs({ frame, drawing }) {
+  const previous = folded;
+  folded = new Set();
+  const firstGap = order.indexOf(null);
+  const flights = [];
+  for (const [index, result] of frame.results) {
+    if (firstGap >= 0 && index > firstGap) break;
+    const operator = order[index];
+    const isDraw = operator === 'draw';
+    if (isDraw && !drawing) continue;
+    const key = JSON.stringify([index, order.slice(result.start, index + 1)]);
+    folded.add(key);
+    const card = placed.querySelector(`[data-word="${operator}"]`);
+    const sockets = card.querySelectorAll('.role');
+    frame.sockets.get(index).forEach(({ label, item }, i) => {
+      // A modifier already holds its input. Only the resulting magnet moves on.
+      const piece = placed.querySelector(`[data-word="${order[item.end]}"]`);
+      const socket = sockets[i];
+      piece.dataset.intoSocket = i;
+      piece.dataset.intoWord = operator;
+      const settle = () => {
+        if (!card.isConnected) return;
+        piece.style.visibility = 'hidden';
+        showInput(socket, label, isDraw ? item : result);
+      };
+      if (previous.has(key) || reduced.matches) settle();
+      else {
+        const flight = flyInto(piece, socket, i * 45);
+        flights.push(flight.finished.then(settle).finally(() => flight.cancel()));
+      }
+    });
+  }
+  const verb = placed.querySelector('[data-word="draw"]');
+  if (flights.length) await Promise.allSettled(flights);
+  if (!drawing || !verb?.isConnected) return;
+  const key = JSON.stringify(drawing.picture);
+  if (!drawings.has(key)) drawings.set(key, addStamp(gallery, drawing));
+  gallery.scrollLeft = drawings.get(key).offsetLeft;
 }
 function move(word, destination) {
   if (!words.includes(word)) return;
@@ -178,36 +445,60 @@ function changed() {
   selectedRole = null;
   started = performance.now();
   remark = '';
+  if (level) {
+    evaluation = evaluateLesson(lesson, order);
+    remark = evaluation.message;
+    if (evaluation.solved && !lesson.drawing) {
+      tried.add(lesson.target ? lesson.title : order.filter(Boolean).at(-1));
+      for (const row of checklist.children) row.classList.toggle('done', tried.has(row.textContent));
+    }
+    render();
+    return;
+  }
   if (order[0] === 'ate') {
     remark = 'Who ate? The eater goes before “ate”.';
   } else if (order.every(Boolean)) {
-    found.add(order.join(' '));
-    remark = [
-      '',
-      'What other order works?',
-      'Two down. Got another?',
-      'One more hiding here.',
-      'All four orders.',
-    ][found.size];
+    const sentence = order.join(' ');
+    if (!found.has(sentence)) {
+      found.add(sentence);
+      updateChecklist();
+    }
+    remark = found.size < sentenceCount ? 'What other order works?' : '';
   }
   render();
 }
-function fillRole(word, role) {
+function acceptsInput(operator, role, word) {
+  if (!level) return word !== 'ate';
+  return ports(operator)[role]?.kind === literal(word, 0)?.kind;
+}
+function fillRole(word, role, operator) {
+  if (!acceptsInput(operator, role, word)) return;
+  if (level) {
+    const operatorIndex = order.indexOf(operator);
+    const sockets = evaluation.frame.sockets.get(operatorIndex);
+    const input = sockets[role].item;
+    if (input && input.start === input.end) {
+      move(word, order[input.end]);
+      return;
+    }
+    const source = order.indexOf(word);
+    if (!input && sockets.some(p => p.item?.end === source)) return;
+    const following = sockets.slice(role + 1).find(p => p.item);
+    const position = input?.start ?? following?.item.start ?? operatorIndex;
+    const before = order.slice(0, position).filter(w => w && w !== word);
+    const after = order.slice(input ? input.end + 1 : position).filter(w => w && w !== word);
+    if (before.length + after.length >= lesson.slots) return;
+    order = [...before, word, ...after];
+    while (order.length < lesson.slots) order.push(null);
+    changed();
+    return;
+  }
   if (word === 'ate' || !words.includes(word)) return;
   const board = [...order];
-  // A noun dropped on a loose verb brings the verb into the sentence with it.
-  if (!board.includes('ate')) {
-    if (!board.includes(word) && role === 0 && board.every((w) => !w))
-      board[0] = word;
-    board[board.indexOf(null)] = 'ate';
-  }
   if (board[0] === 'ate') {
     if (role !== 0) return;
-    const source = board.indexOf(word);
-    const verbSlot = source >= 0 ? source : board.indexOf(null);
-    board[verbSlot] = 'ate';
-    board[0] = word;
-    order = board;
+    const object = board.find(w => w && w !== word && w !== 'ate');
+    order = [word, 'ate', object ?? null];
     changed();
     return;
   }
@@ -222,16 +513,24 @@ function fillRole(word, role) {
   changed();
 }
 async function putWordsBack() {
-  const door = screen.querySelector('.worktop');
   const origins = new Map(
-    [...placed.querySelectorAll('[data-word]')].map(piece =>
-      [piece.dataset.word, piece.getBoundingClientRect()]),
+    [...placed.querySelectorAll('[data-word]')].map(piece => {
+      let origin = piece;
+      let owner = piece;
+      while (owner.style.visibility === 'hidden' && owner.dataset.intoWord) {
+        const slot = Number(owner.dataset.intoSocket);
+        owner = placed.querySelector(`[data-word="${owner.dataset.intoWord}"]`);
+        origin = owner.querySelectorAll('.role')[slot];
+      }
+      return [piece.dataset.word, origin.getBoundingClientRect()];
+    }),
   );
   if (!origins.size) return;
   const keyboard = screen.querySelector('.reset').matches(':focus-visible');
   order = opening();
   remark = '';
   selectedRole = null;
+  if (level) evaluation = evaluateLesson(lesson, order);
   render();
   if (!reduced.matches) {
     // Measure with the door closed so each word falls to its own resting spot.
@@ -253,7 +552,7 @@ async function putWordsBack() {
     }
     const swing = door.animate([
       { transform: 'perspective(1200px) rotateY(0deg)', easing: 'ease-out' },
-      { transform: 'perspective(1200px) rotateY(48deg)', offset: 0.39, easing: 'ease-in' },
+      { transform: 'perspective(1200px) rotateY(-48deg)', offset: 0.39, easing: 'ease-in' },
       { transform: 'perspective(1200px) rotateY(0deg)' },
     ], 480);
     door.inert = true;
@@ -271,13 +570,12 @@ screen.addEventListener('click', (e) => {
     suppressClick = false;
     return;
   }
-  const port = e.target.closest('.role'),
+  const port = e.target.closest('button.role'),
     piece = e.target.closest('[data-word]');
   if (port) {
-    selectedRole =
-      selectedRole === Number(port.dataset.role)
-        ? null
-        : Number(port.dataset.role);
+    const role = Number(port.dataset.role);
+    const word = piece.dataset.word;
+    selectedRole = selectedRole?.word === word && selectedRole.role === role ? null : { word, role };
     render();
     return;
   }
@@ -287,7 +585,7 @@ screen.addEventListener('click', (e) => {
   }
   if (piece) {
     const w = piece.dataset.word;
-    if (selectedRole !== null && w !== 'ate') fillRole(w, selectedRole);
+    if (selectedRole && w !== selectedRole.word) fillRole(w, selectedRole.role, selectedRole.word);
     else move(w, order.includes(w) ? 'tray' : undefined);
   }
 });
@@ -299,6 +597,8 @@ screen.addEventListener('click', (e) => {
       lifted.piece.classList.remove('in-hand');
       lifted.piece.style.removeProperty('left');
       lifted.piece.style.removeProperty('top');
+      lifted.piece.style.removeProperty('width');
+      lifted.piece.style.removeProperty('height');
       screen.querySelector('.hot')?.classList.remove('hot');
       screen.querySelector('.role.aim')?.classList.remove('aim');
     }
@@ -330,6 +630,8 @@ screen.addEventListener('click', (e) => {
       lifted.dragging = true;
       if (order.includes(piece.dataset.word))
         loose.classList.add('returning');
+      piece.style.width = piece.offsetWidth + 'px';
+      piece.style.height = piece.offsetHeight + 'px';
       piece.classList.add('in-hand');
       selectedRole = null;
       screen.querySelector('.role[aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
@@ -338,9 +640,9 @@ screen.addEventListener('click', (e) => {
     piece.style.left = e.clientX - lifted.dx + 'px';
     piece.style.top = e.clientY - lifted.dy + 'px';
     const hit = document.elementFromPoint(e.clientX, e.clientY);
-    const socket = piece.dataset.word !== 'ate' && screen.contains(hit)
-      ? hit?.closest('.role:enabled')
-      : null;
+    const candidate = screen.contains(hit) ? hit?.closest('button.role:enabled') : null;
+    const socket = candidate && acceptsInput(candidate.closest('[data-word]').dataset.word,
+      Number(candidate.dataset.role), piece.dataset.word) ? candidate : null;
     const previous = screen.querySelector('.role.aim');
     if (previous !== socket) {
       previous?.classList.remove('aim');
@@ -357,12 +659,12 @@ screen.addEventListener('click', (e) => {
     const word = lifted.piece.dataset.word;
     const hit = document.elementFromPoint(e.clientX, e.clientY);
     const row = hit?.closest('.row');
-    const port = hit?.closest('.role');
+    const port = hit?.closest('button.role');
     const onto = hit?.closest('[data-word]')?.dataset.word;
     release();
     suppressClick = true;
     if (port) {
-      if (!port.disabled) fillRole(word, Number(port.dataset.role));
+      if (!port.disabled) fillRole(word, Number(port.dataset.role), onto);
       return;
     }
     if (row === placed && (onto || hit?.closest('.empty')))
@@ -374,6 +676,7 @@ screen.addEventListener('click', (e) => {
 }
 render();
 new ResizeObserver(() => {
+  sizeMagnets();
   draw();
   drawThreads();
 }).observe(screen);

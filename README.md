@@ -1,12 +1,12 @@
 # Learning languages
 
-A fridge-magnet game for Day 8 of Advent of AI Slop. Drag or tap the words to build a sentence. Red threads connect the verb’s two sockets to the eater and the thing being eaten. Find all four working orders.
+A fridge-magnet game about word order and Reverse Polish Notation for Day 8 of Advent of AI Slop. Drag or tap the words to build a sentence. Red threads connect the verb’s two sockets to the eater and the thing being eaten. A clipped checklist records each working order. The English game recognizes subject–verb–object and object–subject–verb readings. Next, combine colors, shapes and modifiers to make drawings, combine piles of pebbles, then use numbers and operators to build parenthesized expressions. All lessons share one fridge.
 
 [Play the game](https://stared.github.io/advent-of-slop-08-learning-languages/)
 
 ## Sources
 
-Alex and the apple are drawn in the browser. The fridge and magnets use CSS and the threads use SVG. The progressive introduction was inspired by Piotr Migdał’s [The Tree of Tree](https://p.migdal.pl/tree-of-tree/).
+Alex and the apple are drawn in the browser. The fridge and magnets use CSS and the threads use SVG. The checklist uses the [Kalam handwriting font](https://fonts.google.com/specimen/Kalam). The progressive introduction was inspired by Piotr Migdał’s [The Tree of Tree](https://p.migdal.pl/tree-of-tree/).
 
 ## How it was made
 
