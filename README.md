@@ -1,32 +1,21 @@
-# My Advent of AI Slop entry
+# Word order
 
-A template for [Advent of AI Slop](https://advent-of-slop.quesma.com): one small web page a day, 1 to 24 December
-2026, built with any AI tool and published on your own GitHub Pages. One copy of this template per day.
+A pocket-sized explorable explanation of Reverse Polish Notation for Day 8 of Advent of AI Slop. Rearrange a sentence, draw with English words, combine pebbles, then solve three arithmetic puzzles. Drag tiles to reorder them or select two tiles to swap. Play runs a sequence and Step advances one tile.
 
-1. **Use this template** (the green button above) to make your own copy. Owner: you. Visibility: public. Name: the
-   one shown behind the day's door, such as `advent-of-slop-01-living-fishtank`.
-2. Switch on publishing, as below.
-3. Tell your coding agent what you want to build, and give it the instructions shown next to the day's idea.
+[Play Word order](https://stared.github.io/advent-of-slop-08-learning-languages/)
 
-## Publishing
+## Sources
 
-Every push to `main` publishes the page at `https://<you>.github.io/<repository>/`. GitHub needs it switched on
-once per repository:
+The puppets, shapes and pebbles are drawn in the browser. The locally bundled typefaces are [DM Sans](https://fontsource.org/fonts/dm-sans) and [DM Serif Text](https://fontsource.org/fonts/dm-serif-text). The progressive introduction was inspired by Piotr Migdał’s [The Tree of Tree](https://p.migdal.pl/tree-of-tree/).
 
-- **Settings > Pages > Source: GitHub Actions**
-- or, with the GitHub CLI: `gh api -X POST "repos/{owner}/{repo}/pages" -f build_type=workflow`
+## How it was made
 
-If a "Publish" run failed before that, open it in the **Actions** tab and press **Re-run all jobs**.
+Piotr Migdał developed the lesson sequence in conversation with OpenAI Codex using GPT-6.2 Astra. The implementation uses TypeScript, Canvas and CSS, built with Vite. Implementation usage through the pre-publication check was 1,799,886 input tokens (including 1,777,536 cached) and 16,044 output tokens.
 
-## More
-
-Step by step, from no GitHub account at all: [how to start](https://advent-of-slop.quesma.com/start/).
-
-It is Vite and TypeScript with pnpm, and a workflow that publishes every push to `main`. What you build is yours
-to choose. Details for you and your agent: [AGENTS.md](AGENTS.md).
+## Local development
 
 ```sh
 pnpm install
-pnpm dev      # http://localhost:5173/
+pnpm dev
 pnpm build
 ```

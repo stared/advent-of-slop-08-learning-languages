@@ -1,0 +1,248 @@
+// The same paper puppets play both word orders and return for the curtain call.
+type Brush = CanvasRenderingContext2D;
+const ink = '#292a27';
+function path(c: Brush, d: string, fill: string, stroke = '', width = 2) {
+  const shape = new Path2D(d);
+  if (fill) {
+    c.fillStyle = fill;
+    c.fill(shape);
+  }
+  if (stroke) {
+    c.strokeStyle = stroke;
+    c.lineWidth = width;
+    c.stroke(shape);
+  }
+}
+function oval(
+  c: Brush,
+  x: number,
+  y: number,
+  rx: number,
+  ry: number,
+  color: string,
+) {
+  c.beginPath();
+  c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  c.fillStyle = color;
+  c.fill();
+}
+function apple(c: Brush, hungry: boolean, t: number) {
+  path(c, 'M-2 -29 Q-2 -48 5 -51', '', ink, 4);
+  path(c, 'M0 -34 Q8 -56 28 -49 Q19 -33 0 -34', '#62754d');
+  path(
+    c,
+    'M-2 -31 C-22 -45 -45 -29 -41 -4 C-38 20 -26 39 -13 38 Q-3 35 1 36 C22 48 38 16 40 -5 C42 -29 26 -41 11 -36 Z',
+    '#cc503a',
+  );
+  path(c, 'M-29 -14 Q-29 -23 -21 -25', '', '#ef9372', 3);
+  if (hungry) {
+    oval(c, -17, -10, 5, 7, '#fff6df');
+    oval(c, -19, -10, 2.4, 3.8, ink);
+    c.save();
+    c.translate(0, Math.sin(t * 5) * 2);
+    path(c, 'M-40 0 Q-17 11 1 2 Q-13 34 -35 19 Z', ink);
+    path(c, 'M-32 4 L-27 14 L-22 7 M-18 7 L-14 16 L-9 7', '#fffae8');
+    c.restore();
+  }
+}
+function alex(c: Brush, t: number, running: boolean) {
+  const sway = Math.sin(t * (running ? 7 : 1.8));
+  c.save();
+  c.translate(0, running ? -Math.abs(sway) * 6 : sway * 1.1);
+  // Two trouser legs and soft black shoes.
+  c.save();
+  c.translate(-7, 1);
+  c.rotate(running ? sway * 0.46 : 0.09);
+  path(c, 'M-12 -4 L10 -4 L5 51 L-10 53 Z', '#365448');
+  path(c, 'M-11 48 L5 48 Q18 57 13 61 L-15 60 Z', ink);
+  c.restore();
+  c.save();
+  c.translate(9, 0);
+  c.rotate(running ? -sway * 0.46 : -0.14);
+  path(c, 'M-12 -4 L10 -4 L6 49 L-10 51 Z', '#466554');
+  path(c, 'M-10 47 L5 47 Q25 55 21 60 L-11 59 Z', ink);
+  c.restore();
+  path(
+    c,
+    'M-13 -76 Q-27 -68 -31 -46 L-23 5 Q-2 12 23 3 L21 -45 Q17 -66 4 -73 Z',
+    '#586fa0',
+  );
+  path(c, 'M-24 -2 Q-3 4 22 -2', '', '#394e78', 3);
+  path(c, 'M-4 -87 L11 -88 L12 -71 Q6 -60 -5 -72 Z', '#cd8865');
+  path(
+    c,
+    'M-20 -112 Q-15 -131 5 -126 Q22 -124 22 -108 L29 -99 L22 -96 Q24 -78 10 -77 Q-7 -75 -15 -92 Z',
+    '#e0a17a',
+  );
+  path(
+    c,
+    'M-21 -94 C-39 -100 -36 -115 -29 -118 C-34 -133 -18 -142 -9 -137 C-4 -149 14 -144 16 -137 C32 -140 39 -119 23 -113 Q15 -109 7 -116 Q7 -103 -4 -101 L-8 -90 L-16 -87 Z',
+    ink,
+  );
+  oval(c, -8, -101, 5, 7, '#e0a17a');
+  oval(c, 17, -108, 1.8, 2.4, ink);
+  path(c, 'M16 -89 Q20 -87 22 -90', '', ink, 1.6);
+  c.save();
+  c.translate(-14, -57);
+  c.rotate(running ? 0.3 * sway : 0.02 * sway);
+  path(
+    c,
+    'M-10 -3 Q-15 7 -7 18 L9 33 Q14 39 22 33 L48 10 L41 1 L15 17 L3 -3 Q-4 -11 -10 -3',
+    '#687fb0',
+  );
+  path(
+    c,
+    'M41 2 Q44 -5 47 -8 Q50 -12 51 -7 L50 -2 Q61 -8 63 -4 Q66 3 48 12 Z',
+    '#e0a17a',
+  );
+  c.restore();
+  c.restore();
+}
+function fox(c: Brush, t: number) {
+  path(
+    c,
+    'M-10 4 Q-54 15 -64 -19 Q-36 -16 -22 -4 Q-24 -19 -8 -29 Z',
+    '#b96032',
+  );
+  path(c, 'M-64 -19 Q-56 -17 -49 -15 L-48 -7 L-54 -5 Z', '#f6e5c4');
+  path(c, 'M-15 -25 Q-2 -45 15 -23 L24 9 L-24 9 Z', '#c87139');
+  path(
+    c,
+    'M-19 -47 L-21 -72 L-2 -60 L15 -62 L29 -74 L24 -52 L34 -45 L13 -32 L5 -24 L-12 -37 Z',
+    '#cb723a',
+  );
+  path(c, 'M-18 -44 L5 -34 L26 -47 L13 -32 L5 -24 Z', '#fff0d6');
+  oval(c, 6, -34, 3, 2.4, ink);
+  oval(c, -5, -48, 1.6, 2, ink);
+  oval(c, 16, -49, 1.6, 2, ink);
+  c.save();
+  c.translate(2, -61);
+  c.rotate(-0.16 + 0.14 * Math.sin(t * 2));
+  c.translate(0, -3 - 3 * Math.sin(t * 2));
+  path(c, 'M-13 1 L-10 -19 L8 -22 L14 0 Z', '#485c4c');
+  path(c, 'M-22 1 Q0 -3 23 -2 L23 2 Q0 6 -22 5 Z', ink);
+  c.restore();
+}
+export type Picture = {
+  shape: string;
+  color: string;
+  size: number;
+  jagged: boolean;
+};
+export function drawShape(c: Brush, pic: Picture) {
+  const scale = 66 * pic.size;
+  const points: [number, number][] = [];
+  for (let i = 0; i < 120; i++) {
+    const a = (2 * Math.PI * i) / 120;
+    let x = Math.sin(a),
+      y = -Math.cos(a);
+    if (pic.shape === 'heart') {
+      x = Math.sin(a) ** 3;
+      y =
+        -(
+          13 * Math.cos(a) -
+          5 * Math.cos(2 * a) -
+          2 * Math.cos(3 * a) -
+          Math.cos(4 * a)
+        ) / 17;
+    }
+    if (pic.shape === 'hexagon') {
+      const r =
+        Math.cos(Math.PI / 6) / Math.cos((a % (Math.PI / 3)) - Math.PI / 6);
+      x *= r;
+      y *= r;
+    }
+    const r = pic.jagged && i % 4 === 0 ? 0.86 : 1;
+    points.push([x * scale * r, y * scale * r]);
+  }
+  c.beginPath();
+  points.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+  c.closePath();
+  c.fillStyle = pic.color;
+  c.fill();
+}
+function shadow(c: Brush, x: number, y: number, rx: number) {
+  oval(c, x, y, rx, 4, '#d7cdbb');
+}
+export function paint(
+  canvas: HTMLCanvasElement,
+  scene: string,
+  t: number,
+  picture: Picture,
+) {
+  const w = canvas.clientWidth,
+    h = canvas.clientHeight,
+    dpr = Math.min(devicePixelRatio, 2);
+  if (!w || !h) return;
+  if (
+    canvas.width !== Math.round(w * dpr) ||
+    canvas.height !== Math.round(h * dpr)
+  ) {
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+  }
+  const c = canvas.getContext('2d')!;
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.clearRect(0, 0, w, h);
+  c.translate(w / 2, h / 2);
+  const s = Math.min(h / 214, w / (scene === 'final' ? 550 : 330));
+  c.scale(s, s);
+  c.lineJoin = 'round';
+  c.lineCap = 'round';
+  if (scene === 'shape') {
+    drawShape(c, picture);
+    return;
+  }
+  if (scene === 'final') {
+    c.save();
+    c.translate(-162, 47);
+    shadow(c, -10, 10, 46);
+    fox(c, t);
+    c.restore();
+    const x = 38 + Math.sin(t * 1.45) * 40;
+    c.save();
+    c.translate(x, 25);
+    c.scale(-0.77, 0.77);
+    shadow(c, 0, 63, 33);
+    alex(c, t, true);
+    c.restore();
+    c.save();
+    c.translate(x + 97, 42 + 5 * Math.sin(t * 7));
+    apple(c, true, t);
+    c.restore();
+    return;
+  }
+  const hungry = scene === 'reverse';
+  const phase = (t % 5) / 5;
+  const bite = Math.max(0, 1 - Math.abs(phase - 0.48) / 0.25);
+  if (scene !== 'apple') {
+    c.save();
+    c.translate(hungry ? -46 + 46 * bite : -23, 39);
+    shadow(c, 0, 64, 35);
+    if (hungry) {
+      const shrink = 1 - 0.93 * bite ** 2;
+      c.translate(0, -12 * bite);
+      c.scale(-shrink, shrink);
+    }
+    alex(c, t, hungry);
+    c.restore();
+  }
+  if (scene !== 'alex') {
+    c.save();
+    c.translate(
+      hungry ? 66 - 62 * bite : scene === 'apple' ? 0 : 47 - 24 * bite,
+      hungry ? 20 + Math.sin(t * 5) * 4 : -29 - 13 * bite + Math.sin(t * 1.8),
+    );
+    if (!hungry && scene !== 'apple') {
+      c.scale(0.72, 0.72);
+      if (phase > 0.48) {
+        const mask = new Path2D();
+        mask.rect(-58, -65, 118, 120);
+        mask.arc(-32, -26, 13, 0, Math.PI * 2);
+        c.clip(mask, 'evenodd');
+      }
+    }
+    apple(c, hungry, t);
+    c.restore();
+  }
+}
