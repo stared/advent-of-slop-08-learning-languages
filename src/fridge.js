@@ -9,8 +9,6 @@ let words = [];
 let evaluation = null;
 let drawings = new Map();
 let folded = new Set();
-const initialNumbers = [4, 2, 3];
-let calculatorStack = [...initialNumbers];
 
 function threadLayer(surface) {
   const ns = 'http://www.w3.org/2000/svg';
@@ -193,7 +191,6 @@ function setLesson(next, restart) {
   if (restart) {
     history.clear();
     found.clear();
-    calculatorStack = [...initialNumbers];
   } else if (lesson.words) {
     history.set(level, { order: [...order], tried, drawings, remark, scroll: gallery.scrollLeft });
   }
@@ -216,7 +213,6 @@ function setLesson(next, restart) {
   board.hidden = !lesson.card;
   board.replaceChildren();
   if (lesson.card) board.append(document.getElementById('card-' + lesson.card).content.cloneNode(true));
-  if (lesson.card === 'calculator') showCalculator();
   screen.classList.toggle('finished', finished);
   screen.querySelector('.finish').hidden = !finished;
   screen.querySelector('.reset').textContent = evaluation && !lesson.drawing ? 'Put the magnets back' : 'Put the words back';
@@ -256,47 +252,6 @@ function setLesson(next, restart) {
   refreshTasks();
   render();
 }
-function showCalculator() {
-  const rows = screen.querySelectorAll('.calculator-stack output');
-  rows.forEach((row, i) => {
-    const n = calculatorStack[calculatorStack.length - rows.length + i];
-    row.textContent = n === undefined ? '' : n >= 1e7 ? n.toExponential(3) : String(n);
-  });
-  for (const key of ['add', 'multiply']) {
-    screen.querySelector(`[data-calc="${key}"]`).disabled = calculatorStack.length < 2;
-  }
-  screen.querySelector('.restore-numbers').disabled = calculatorStack.length === initialNumbers.length
-    && initialNumbers.every((value, i) => value === calculatorStack[i]);
-}
-function pressCalculatorKey(key) {
-  if (key === 'restore') {
-    calculatorStack = [...initialNumbers];
-  } else if (key === 'enter') {
-    calculatorStack.push(calculatorStack.at(-1));
-    if (calculatorStack.length > 4) calculatorStack.shift();
-  } else {
-    if (calculatorStack.length < 2) return;
-    const [a, b] = calculatorStack.slice(-2);
-    calculatorStack.splice(-2, 2, key === 'multiply' ? a * b : a + b);
-  }
-  showCalculator();
-  if (!reduced.matches) {
-    const cells = screen.querySelectorAll('.calculator-stack output');
-    for (const cell of cells) {
-      if (cell.textContent) cell.animate([{translate: key === 'enter' ? '0 5px' : '0 -4px'}, {translate: '0 0'}], 160);
-    }
-  }
-}
-document.addEventListener('keydown', event => {
-  if (door.inert || lesson.card !== 'calculator' || event.altKey || event.ctrlKey || event.metaKey) return;
-  if (event.composedPath().some(el => el instanceof HTMLElement && el.matches('button, a')) && event.key === 'Enter') return;
-  if (event.target.closest('select')) return;
-  const key = { Enter: 'enter', '+': 'add', '*': 'multiply', '×': 'multiply' }[event.key];
-  if (key) {
-    event.preventDefault();
-    pressCalculatorKey(key);
-  }
-});
 function focusLessonTitle() {
   heading.focus({ preventScroll: true });
   if (heading.getBoundingClientRect().top < 36) heading.scrollIntoView({ block: 'start' });
@@ -736,11 +691,6 @@ let suppressClick = false;
 screen.addEventListener('click', (e) => {
   if (suppressClick) {
     suppressClick = false;
-    return;
-  }
-  const calculatorKey = e.target.closest('[data-calc]');
-  if (calculatorKey) {
-    pressCalculatorKey(calculatorKey.dataset.calc);
     return;
   }
   const port = e.target.closest('button.role'),

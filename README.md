@@ -1,6 +1,6 @@
 # Learning languages
 
-A fridge-magnet game about word order and Reverse Polish Notation for Day 8 of Advent of AI Slop. Drag or tap the words to build a sentence. Red threads connect the verb’s two sockets to the eater and the thing being eaten. A clipped checklist records each working order. The English game recognizes subject–verb–object and object–subject–verb readings. German and Japanese examples lead into Reverse Polish Notation. Try three-magnet arithmetic, reuse intermediate results on a small RPN calculator, and build two expressions on each of the two grouping puzzles. One drawing activity and three illustrated PostScript snippets close the game. Next is always available. The number on each title sticker opens a stage picker. A link ending in `#5`, for example, opens the arithmetic activity. Drawing targets cross out when the picture lands. An invalid move leaves the magnets in place and briefly explains what the next word needs. Back and Next keep your work as you move between lessons on the same fridge.
+A fridge-magnet game about word order and Reverse Polish Notation for Day 8 of Advent of AI Slop. Drag or tap the words to build a sentence. Red threads connect the verb’s two sockets to the eater and the thing being eaten. A clipped checklist records each working order. The English game recognizes subject–verb–object and object–subject–verb readings. German and Japanese examples lead into Reverse Polish Notation. Try three-magnet arithmetic, then build two expressions on each of the two grouping puzzles. One drawing activity and three illustrated PostScript snippets close the game. Next is always available. The number on each title sticker opens a stage picker. A link ending in `#5`, for example, opens the arithmetic activity. Drawing targets cross out when the picture lands. An invalid move leaves the magnets in place and briefly explains what the next word needs. Back and Next keep your work as you move between lessons on the same fridge.
 
 [Play the game](https://stared.github.io/advent-of-slop-08-learning-languages/)
 
@@ -8,7 +8,7 @@ A fridge-magnet game about word order and Reverse Polish Notation for Day 8 of A
 
 Alex and the apple are drawn in the browser. The fridge and magnets use CSS and the threads use SVG. The checklist uses the [Kalam handwriting font](https://fonts.google.com/specimen/Kalam). The progressive introduction was inspired by Piotr Migdał’s [The Tree of Tree](https://p.migdal.pl/tree-of-tree/).
 
-The calculator postcard draws on the [HP-35 operating manual](https://literature.hpcalc.org/items/740). The graphics operators are documented in Adobe’s [PostScript Language Reference](https://pdfa.org/norm-refs/PLRM.pdf).
+The graphics operators are documented in Adobe’s [PostScript Language Reference](https://pdfa.org/norm-refs/PLRM.pdf).
 
 ## How it was made
 

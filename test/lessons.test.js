@@ -58,7 +58,7 @@ test('the two sentence goals can be discovered separately or together', () => {
 
 test('arithmetic precedes the single drawing activity, with two distinct grouping puzzles', () => {
   assert.deepEqual(lessons.map(stage => stage.card ?? (stage.finish ? 'thanks' : 'task')), [
-    'opening', 'task', 'languages', 'notation', 'task', 'calculator',
+    'opening', 'task', 'languages', 'notation', 'task',
     'task', 'task', 'beyond-numbers', 'task', 'postscript', 'thanks',
   ]);
   assert.equal(english.sentence, true);

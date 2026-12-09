@@ -35,7 +35,6 @@ export const lessons = [
   { title: 'Where does the verb go?', card: 'languages' },
   { title: 'Let’s speak Polish…', card: 'notation' },
   { title: 'What can you make with 2 and 3?', words: mathWords, slots: 3, tasks: arithmeticTasks },
-  { title: 'Calculate without parentheses', card: 'calculator' },
   {
     title: 'Which operation comes first?', puzzle: true,
     words: ['8', '×', '3', '−', '2'], slots: 5,
