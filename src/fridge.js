@@ -134,6 +134,11 @@ function drawThreads() {
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let finished = false;
 const heading = screen.querySelector('h1');
+const picker = screen.querySelector('.stage-picker select');
+const stageNumber = screen.querySelector('.stage-number');
+lessons.forEach((stage, index) => {
+  picker.add(new Option('#' + (index + 1) + '  ' + stage.title, String(index)));
+});
 const gallery = screen.querySelector('.gallery');
 const stack = screen.querySelector('.stack');
 let tried = new Set();
@@ -240,6 +245,8 @@ function setLesson(next, restart) {
   loose.style.setProperty('--bank-rows', Math.max(1, Math.ceil(words.length / columns)));
   placed.setAttribute('aria-label', lesson.sentence ? 'Sentence' : 'Expression');
   heading.textContent = lesson.title;
+  stageNumber.textContent = '#' + (level + 1);
+  picker.value = String(level);
   if (lesson.sentence) {
     updateChecklist();
   }
@@ -252,6 +259,8 @@ function focusLessonTitle() {
 }
 async function go(next, restart = false) {
   if (door.inert) return;
+  const hash = '#' + (next + 1);
+  if (location.hash !== hash) window.history.pushState(null, '', hash);
   if (reduced.matches) {
     setLesson(next, restart);
     focusLessonTitle();
@@ -283,7 +292,21 @@ async function go(next, restart = false) {
     door.inert = false;
   }
   focusLessonTitle();
+  followStageLink();
 }
+function linkedStage() {
+  const number = Number(location.hash.slice(1));
+  if (Number.isInteger(number) && number >= 1 && number <= lessons.length && location.hash === '#' + number) return number - 1;
+  window.history.replaceState(null, '', '#1');
+  return 0;
+}
+function followStageLink() {
+  if (door.inert) return;
+  const next = linkedStage();
+  if (next !== level) go(next);
+}
+window.addEventListener('hashchange', followStageLink);
+picker.addEventListener('change', () => go(Number(picker.value)));
 advance.addEventListener('click', () => {
   if (!finished) go(level + 1);
 });
@@ -669,6 +692,7 @@ async function putWordsBack() {
     }
   }
   if (keyboard) loose.querySelector('.word-face').focus();
+  followStageLink();
 }
 let suppressClick = false;
 screen.addEventListener('click', (e) => {
@@ -781,7 +805,7 @@ screen.addEventListener('click', (e) => {
   screen.addEventListener('pointercancel', release);
   screen.addEventListener('lostpointercapture', release);
 }
-setLesson(0, true);
+setLesson(linkedStage(), true);
 new ResizeObserver(() => {
   sizeMagnets();
   draw();

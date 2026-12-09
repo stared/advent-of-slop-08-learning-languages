@@ -144,7 +144,7 @@ const share = (host: HTMLElement): [HTMLButtonElement, HTMLElement] => {
   const copy = button('Copy link');
   menu.append(...links.map(({ anchor }) => anchor), copy);
 
-  const address = (): string => location.origin + location.pathname;
+  const address = (): string => location.origin + location.pathname + location.hash;
   let shown = false;
   const open = (next: boolean): void => {
     shown = next;
