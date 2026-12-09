@@ -115,7 +115,6 @@ function updateChecklist() {
     goalList.append(row);
     if (!done) ready = false;
   }
-  advance.disabled = !ready;
   advance.classList.toggle('complete', ready);
 }
 updateChecklist();
@@ -251,7 +250,6 @@ function setLesson(next, restart) {
     }
   }
   goalList.hidden = level !== 0;
-  advance.disabled = false;
   advance.hidden = finished;
   previous.hidden = !level;
   stack.hidden = !evaluation || lesson.drawing;

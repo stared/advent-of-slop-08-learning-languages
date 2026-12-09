@@ -436,4 +436,4 @@ h1 { height: 2.1em; margin: 0 0 14px; display: flex; align-items: flex-end; }
   line-height: 1.15;
   min-height: 18px;
 }
-.advance:disabled { opacity: .43; text-decoration: none; cursor: default; }
+#magnets:not(.interlude) .advance:not(.complete) { color: #53605a; }

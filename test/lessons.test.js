@@ -56,7 +56,7 @@ test('the two sentence goals can be discovered separately or together', () => {
   ]) assert.deepEqual(sentenceGoals.map(goal => goal.matches(words)), expected);
 });
 
-test('the first unlocked Next opens the verb-last screen before drawing', () => {
+test('the first Next always opens the verb-last screen before drawing', () => {
   for (const hasDiscovery of [() => false, () => true]) {
     const next = adjacentLesson(0, 1, hasDiscovery);
     assert.match(lessons[next].reflection, /German/);
