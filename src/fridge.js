@@ -1,4 +1,4 @@
-import { celebrate, paint, paintWords } from './art.ts';
+import { celebrate, paint, paintWords, paintBackstage } from './art.ts';
 
 import { literal, ports } from './machine.ts';
 import { lessons, evaluateLesson, showStack, adjacentLesson, addStamp, placementError } from './lessons.js';
@@ -197,6 +197,13 @@ function setLesson(next, restart) {
   const note = screen.querySelector('.reflection');
   note.hidden = !lesson.reflection;
   note.textContent = lesson.reflection ?? '';
+  if (lesson.illustration === 'stage') {
+    const scene = document.createElement('canvas');
+    scene.className = 'backstage';
+    scene.setAttribute('role', 'img');
+    scene.setAttribute('aria-label', 'A little magnet marked “verb” peeks around a theatre curtain at an empty spotlight.');
+    note.prepend(scene);
+  }
   if (lesson.reflection && lessons[level - 1]?.drawing) {
     const drawing = [...history.get(level - 1).drawings.values()].at(-1);
     // Copy the player's actual stamp so the original stays on its gallery sheet.
@@ -293,6 +300,10 @@ screen.querySelector('.restart').addEventListener('click', () => go(0, true));
 const firstSeen = new Map();
 function draw() {
   cancelAnimationFrame(animation);
+  if (lesson.illustration === 'stage') {
+    paintBackstage(screen.querySelector('.backstage'));
+    return;
+  }
   if (lesson.reflection || (finished && !celebrating)) return;
   if (finished) {
     const t = reduced.matches ? 0 : (performance.now() - started) / 1000;

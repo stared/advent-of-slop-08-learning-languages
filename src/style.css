@@ -425,3 +425,6 @@ h1 { height: 2.1em; margin: 0 0 14px; display: flex; align-items: flex-end; }
   rotate: -1deg;
 }
 .reflection canvas { display: block; width: 108px; height: 85px; margin: 0 auto 8px; }
+
+.reflection:has(.backstage) { padding-top: 16px; }
+.reflection .backstage { width: min(100%, 360px); height: auto; aspect-ratio: 360 / 214; margin: 0 auto; }

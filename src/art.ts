@@ -128,6 +128,40 @@ function frame(canvas: HTMLCanvasElement, sceneWidth: number) {
   return c;
 }
 
+// A single word waiting in the wings of a paper theatre.
+export function paintBackstage(canvas: HTMLCanvasElement) {
+  const c = frame(canvas, 360);
+  if (!c) return;
+  c.lineCap = 'round';
+  // The light falls on the empty stage, just ahead of the waiting actor.
+  path(c, 'M-104 -80 L-80 -80 L43 56 Q-19 80 -98 58 Z', '#fbf2da');
+  oval(c, -31, 59, 72, 10, '#f3e5bf');
+  path(c, 'M-151 68 Q-4 72 150 66', '', '#785749', 2);
+  path(c, 'M-148 72 Q1 77 147 70 L145 77 Q-12 84 -145 78 Z', '#cda888');
+
+  c.save();
+  c.translate(74, 17);
+  c.rotate(-0.15);
+  path(c, 'M-13 17 Q-12 28 -21 38 M10 17 Q13 31 21 34', '', ink, 3);
+  oval(c, -25, 39, 8, 3, ink);
+  oval(c, 17, 35, 7, 3, ink);
+  path(c, 'M-30 -21 L30 -21 L31 19 L-28 22 Z', '#c9bea4');
+  path(c, 'M-32 -24 L29 -24 L28 16 L-31 18 Z', '#fffefa', ink, 1.8);
+  c.fillStyle = ink;
+  c.textAlign = 'center';
+  c.font = 'italic 25px Georgia, serif';
+  c.fillText('verb', -2, 5);
+  c.restore();
+
+  // The near curtain overlaps the magnet at its shoulder.
+  path(c, 'M65 -78 L147 -78 L147 62 Q140 71 131 63 Q121 73 112 63 Q102 72 93 64 Q105 26 113 2 Q79 -21 65 -78 Z', '#a94b42');
+  path(c, 'M83 -75 Q92 -33 115 -5 M103 -74 Q105 -34 119 -7 M120 9 Q112 36 109 58 M132 7 Q127 34 127 61', '', '#813932', 3);
+  path(c, 'M111 -2 Q126 2 146 -3 L146 3 Q130 8 113 5 Z', '#d2a35a');
+  path(c, 'M-148 -78 L-112 -78 Q-120 -39 -141 -16 Q-134 18 -133 61 Q-140 68 -148 63 Z', '#a94b42');
+  path(c, 'M-129 -74 Q-132 -46 -142 -26', '', '#813932', 2);
+  path(c, 'M-149 -79 Q0 -83 149 -79', '', '#674b3e', 4);
+}
+
 type InkProgress = Partial<Record<string, number>>;
 
 // Lay down the illustration in short, alternating passes across the paper.

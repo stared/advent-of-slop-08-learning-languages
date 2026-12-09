@@ -10,7 +10,7 @@ const basicDrawings = [
 ];
 export const lessons = [
   { title: 'Can you rearrange this sentence?', words: ['Alex', 'ate', 'an apple'], slots: 3 },
-  { title: 'Words can go in different orders.', reflection: 'In German, the verb sometimes comes last. Let’s try that.' },
+  { title: 'Words can go in different orders.', illustration: 'stage', reflection: 'In German, the verb sometimes waits until the very end to make its entrance.' },
   { title: 'What can you draw?', prompt: 'Put the verb last.', words: artWords, slots: 3, drawing: true, tasks: basicDrawings },
   { title: 'Your drawing', requiresDiscovery: true, reflection: '“Draw” used the color and shape that came before it.' },
   { title: 'What can you make with 2 and 3?', words: mathWords, slots: 3 },
