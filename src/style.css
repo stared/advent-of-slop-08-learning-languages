@@ -366,7 +366,12 @@ span.role { cursor: grab; pointer-events: none; }
 .later .holes { gap: 1px; margin-bottom: 2px; }
 .later .role { font: italic 13px/1 Georgia, serif; width: min(100%, 24px); }
 .later:has(.stack:not([hidden])) .unit { height: 64px; }
-.later:has(.stack:not([hidden])) [data-word] { justify-content: flex-end; gap: 0; padding-bottom: 5px; }
+.later:has(.stack:not([hidden])) .op { justify-content: flex-start; gap: 0; padding-top: 10px; font-size: 20px; }
+.later:has(.stack:not([hidden])) [data-word]:not(.op) {
+  justify-content: center;
+  font: 500 clamp(26px, var(--tile-width), 40px)/1 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
 .later [data-word='draw'] .role { width: min(100%, 34px); font: 500 9px/1 system-ui; }
 .later:has(.gallery:not([hidden])) .unit { height: 66px; }
 .later .op:has(.role:only-child) .holes { grid-template-columns: 1fr; }

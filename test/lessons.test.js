@@ -92,9 +92,19 @@ test('the arithmetic checklist respects operand order for subtraction', () => {
   };
   assert.deepEqual(checked(['2', '3', '+']), ['2 + 3']);
   assert.deepEqual(checked(['3', '2', '+']), ['2 + 3']);
-  assert.deepEqual(checked(['3', '2', '−']), ['3 − 2']);
-  assert.deepEqual(checked(['2', '3', '−']), []);
+  assert.deepEqual(checked(['1', '4', '−']), ['1 − 4']);
+  assert.deepEqual(checked(['4', '1', '−']), []);
   assert.deepEqual(checked(['3', '2', '×']), []);
+});
+
+test('division keeps operand order, accepts zero as a numerator, and rejects a zero divisor', () => {
+  for (const [a, b, result] of [['1', '4', 0.25], ['4', '1', 4], ['0', '2', 0]]) {
+    const words = [a, b, '÷'];
+    assert.ok(words.every(word => numbers.words.includes(word)));
+    assert.equal(placementError(numbers, words), '');
+    assert.equal(inspect(words).stack[0].value, result);
+  }
+  assert.match(placementError(numbers, ['4', '0', '÷']), /division by zero/i);
 });
 
 test('arithmetic sockets read a then b in operand order', () => {

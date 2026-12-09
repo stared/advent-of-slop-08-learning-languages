@@ -6,6 +6,7 @@ import { lessons, roles, sentenceGoals, evaluateLesson, showStack, addStamp, pla
 let level = 0;
 let lesson = lessons[0];
 let words = [];
+const bankColumns = 3;
 let evaluation = null;
 let drawings = new Map();
 let folded = new Set();
@@ -243,9 +244,8 @@ function setLesson(next, restart) {
   screen.classList.toggle('long-expression', !!lesson.puzzle);
   sizeMagnets();
   placed.style.setProperty('--slots', lesson.slots);
-  const columns = words.length > 7 ? 4 : 3;
-  loose.style.setProperty('--bank-columns', columns);
-  loose.style.setProperty('--bank-rows', Math.max(1, Math.ceil(words.length / columns)));
+  loose.style.setProperty('--bank-columns', bankColumns);
+  loose.style.setProperty('--bank-rows', Math.max(1, Math.ceil(words.length / bankColumns)));
   placed.setAttribute('aria-label', lesson.sentence ? 'Sentence' : 'Expression');
   heading.textContent = lesson.title;
   stageNumber.textContent = '#' + (level + 1);
@@ -378,7 +378,7 @@ function draw() {
 }
 function sizeMagnets() {
   if (!evaluation) return;
-  const columns = Math.max(lesson.slots, words.length > 7 ? 4 : 3);
+  const columns = Math.max(lesson.slots, bankColumns);
   const width = Math.min(90, (loose.clientWidth - 5 * (columns - 1)) / columns);
   screen.style.setProperty('--tile-width', width + 'px');
 }
@@ -439,9 +439,8 @@ function render() {
     // Give words permanent homes; lifting one must not change its neighbours' coordinates.
     const home = words.indexOf(w);
     if (!inSentence && evaluation) {
-      const columns = words.length > 7 ? 4 : 3;
-      piece.style.gridColumn = home % columns + 1;
-      piece.style.gridRow = Math.floor(home / columns) + 1;
+      piece.style.gridColumn = home % bankColumns + 1;
+      piece.style.gridRow = Math.floor(home / bankColumns) + 1;
       piece.style.setProperty('--tilt', [-4, 3, -2, 4, -3][home % 5] + 'deg');
     } else {
       piece.style.gridColumn = (inSentence ? order.indexOf(w) : home) + 1;

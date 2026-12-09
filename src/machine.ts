@@ -4,7 +4,13 @@ export const pigments: Record<string, number> = { red: 5, blue: 219, gold: 43 };
 export const shapes = ['circle', 'heart', 'hexagon'];
 export const shades = ['bright', 'dark'];
 export const textures = ['large', 'small', 'jagged'];
-export const operations = ['+', '−', '×'];
+const arithmetic: Record<string, (a: number, b: number) => number> = {
+  '+': (a, b) => a + b,
+  '−': (a, b) => a - b,
+  '×': (a, b) => a * b,
+  '÷': (a, b) => a / b,
+};
+export const operations = Object.keys(arithmetic);
 export const initialPicture: Picture = {
   shape: 'circle',
   color: 'hsl(5 72% 52%)',
@@ -100,14 +106,9 @@ function apply(word: string, args: Item[], end: number): Item {
       shade: a.shade,
       picture: { ...b!.picture!, color: a.picture!.color },
     };
-  const value =
-    word === '+'
-      ? a.value! + b!.value!
-      : word === '−'
-        ? a.value! - b!.value!
-        : a.value! * b!.value!;
+  const value = arithmetic[word]!(a.value!, b!.value!);
   const keys = [a.key!, b!.key!];
-  if (word !== '−') keys.sort();
+  if (word === '+' || word === '×') keys.sort();
   return {
     kind: 'number',
     key: JSON.stringify([word, ...keys]),
@@ -157,6 +158,11 @@ export function inspect(board: Board): Frame {
           : operations.includes(word)
             ? `“${word}” needs two numbers before it.`
             : `“${word}” goes directly after a ${holes[0]?.kind}.`;
+      return;
+    }
+    if (word === '÷' && args[1]!.value === 0) {
+      blocked = true;
+      frame.error = 'Division by zero is undefined.';
       return;
     }
     const result = apply(word, args, index);

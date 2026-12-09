@@ -15,14 +15,14 @@ export const sentenceGoals = [
 ];
 
 const artWords = ['red', 'heart', 'blue', 'draw', 'circle', 'gold', 'hexagon'];
-const mathWords = ['3', '−', '2', '×', '+'];
+const mathWords = ['3', '×', '1', '÷', '4', '+', '0', '−', '2'];
 function expressionTask(label, solution) {
   const key = inspect(solution).stack[0].key;
   return { label, matches: item => item.key === key };
 }
 const arithmeticTasks = [
   expressionTask('2 + 3', ['2', '3', '+']),
-  expressionTask('3 − 2', ['3', '2', '−']),
+  expressionTask('1 − 4', ['1', '4', '−']),
 ];
 // A target describes the picture on the paper. Other valid pictures still draw.
 const basicDrawings = [
@@ -34,7 +34,7 @@ export const lessons = [
   { title: 'Can you rearrange this sentence?', sentence: true, words: ['Alex', 'ate', 'an apple'], slots: 3 },
   { title: 'Where does the verb go?', card: 'languages' },
   { title: 'Let’s speak Polish…', card: 'notation' },
-  { title: 'What can you make with 2 and 3?', words: mathWords, slots: 3, tasks: arithmeticTasks },
+  { title: 'What can you make with three magnets?', words: mathWords, slots: 3, tasks: arithmeticTasks },
   {
     title: 'Which operation comes first?', puzzle: true,
     words: ['8', '×', '3', '−', '2'], slots: 5,
@@ -68,7 +68,9 @@ export function showStack(surface, frame) {
   surface.replaceChildren();
   for (const item of frame.stack) {
     const number = document.createElement('span');
-    number.textContent = item.value;
+    const rounded = Number(item.value.toFixed(3));
+    const digits = String(rounded).replace('-', '−');
+    number.textContent = rounded === item.value ? digits : '≈' + digits;
     surface.append(number);
   }
 }
