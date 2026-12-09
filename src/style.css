@@ -428,3 +428,12 @@ h1 { height: 2.1em; margin: 0 0 14px; display: flex; align-items: flex-end; }
 
 .reflection:has(.backstage) { padding-top: 16px; }
 .reflection .backstage { width: min(100%, 360px); height: auto; aspect-ratio: 360 / 214; margin: 0 auto; }
+
+.checklist-note:has(.sentence-goals:not([hidden])) { grid-template-rows: minmax(0, 1fr) auto; }
+.checklist-note .sentence-goals { grid-row: 2; overflow: visible; }
+.checklist-note:has(.sentence-goals:not([hidden])) .checklist li {
+  font-size: clamp(14px, 3.8vw, 16px);
+  line-height: 1.15;
+  min-height: 18px;
+}
+.advance:disabled { opacity: .43; text-decoration: none; cursor: default; }

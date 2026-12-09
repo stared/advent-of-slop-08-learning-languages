@@ -1,6 +1,19 @@
 import { inspect } from './machine.ts';
 import { stamp } from './art.ts';
 
+// English allows both subject–verb–object and fronted object–subject–verb.
+// Each pair gives the physical slots for “who?” and “what?”, in that order.
+export function roles(board) {
+  if (board[1] === 'ate') return [0, 2];
+  if (board[2] === 'ate') return [1, 0];
+  return [];
+}
+
+export const sentenceGoals = [
+  { label: 'Perverse order', matches: board => board[2] === 'ate' },
+  { label: 'Perverse consumption', matches: board => board[roles(board)[0]] === 'an apple' },
+];
+
 const artWords = ['red', 'heart', 'blue', 'draw', 'circle', 'gold', 'hexagon'];
 const mathWords = ['3', '−', '2', '×', '+'];
 // A target describes the picture on the paper. Other valid pictures still draw.

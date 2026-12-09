@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lessons, adjacentLesson, placementError, evaluateLesson } from '../src/lessons.js';
+import { lessons, sentenceGoals, adjacentLesson, placementError, evaluateLesson } from '../src/lessons.js';
 
 const [english, basic, numbers, firstPuzzle] = lessons.filter(lesson => !lesson.reflection);
 
@@ -47,7 +47,16 @@ test('only finished pictures count toward drawing goals', () => {
   assert.deepEqual(completed(['gold', 'hexagon']), []);
 });
 
-test('the first Next always opens the verb-last screen before drawing', () => {
+test('the two sentence goals can be discovered separately or together', () => {
+  for (const [words, expected] of [
+    [['Alex', 'ate', 'an apple'], [false, false]],
+    [['an apple', 'Alex', 'ate'], [true, false]],
+    [['an apple', 'ate', 'Alex'], [false, true]],
+    [['Alex', 'an apple', 'ate'], [true, true]],
+  ]) assert.deepEqual(sentenceGoals.map(goal => goal.matches(words)), expected);
+});
+
+test('the first unlocked Next opens the verb-last screen before drawing', () => {
   for (const hasDiscovery of [() => false, () => true]) {
     const next = adjacentLesson(0, 1, hasDiscovery);
     assert.match(lessons[next].reflection, /German/);

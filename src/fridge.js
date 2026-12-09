@@ -1,7 +1,7 @@
 import { celebrate, paint, paintWords, paintBackstage } from './art.ts';
 
 import { literal, ports } from './machine.ts';
-import { lessons, evaluateLesson, showStack, adjacentLesson, addStamp, placementError } from './lessons.js';
+import { lessons, roles, sentenceGoals, evaluateLesson, showStack, adjacentLesson, addStamp, placementError } from './lessons.js';
 
 let level = 0;
 let lesson = lessons[0];
@@ -84,12 +84,13 @@ let order = opening(),
   selectedRole = null,
   animation = 0,
   started = 0;
-let found = new Set();
+const found = new Map();
 const checklist = screen.querySelector('.checklist');
 const advance = screen.querySelector('.advance');
+const goalList = screen.querySelector('.sentence-goals');
 const sentenceCount = 4;
 function updateChecklist() {
-  const sentences = [...found];
+  const sentences = [...found.keys()];
   checklist.replaceChildren();
   for (let i = 0; i < sentenceCount; i++) {
     const row = document.createElement('li');
@@ -102,6 +103,20 @@ function updateChecklist() {
     }
     checklist.append(row);
   }
+  const boards = [...found.values()];
+  goalList.replaceChildren();
+  let ready = true;
+  for (const goal of sentenceGoals) {
+    const done = boards.some(goal.matches);
+    const row = document.createElement('li');
+    row.textContent = goal.label;
+    row.classList.toggle('done', done);
+    row.setAttribute('aria-label', goal.label + (done ? ', checked' : ', unchecked'));
+    goalList.append(row);
+    if (!done) ready = false;
+  }
+  advance.disabled = !ready;
+  advance.classList.toggle('complete', ready);
 }
 updateChecklist();
 let remark = '';
@@ -153,19 +168,18 @@ function reject(message, target) {
   rejectionTimer = setTimeout(clearRejection, 3200);
 }
 function refreshTasks() {
+  if (!level) return;
   if (finished || lesson.reflection) {
     advance.classList.remove('complete');
     return;
   }
-  if (level) {
-    for (const row of checklist.children) {
-      const done = tried.has(row.dataset.goal);
-      row.classList.toggle('done', done);
-      if (done) row.setAttribute('aria-label', row.textContent + ', done');
-      else row.removeAttribute('aria-label');
-    }
+  for (const row of checklist.children) {
+    const done = tried.has(row.dataset.goal);
+    row.classList.toggle('done', done);
+    if (done) row.setAttribute('aria-label', row.textContent + ', done');
+    else row.removeAttribute('aria-label');
   }
-  const done = level ? checklist.children.length > 0 && [...checklist.children].every(row => row.classList.contains('done')) : found.size === sentenceCount;
+  const done = checklist.children.length > 0 && [...checklist.children].every(row => row.classList.contains('done'));
   advance.classList.toggle('complete', done);
 }
 const changing = screen.querySelector('.changing');
@@ -174,7 +188,7 @@ function setLesson(next, restart) {
   clearRejection();
   if (restart) {
     history.clear();
-    found = new Set();
+    found.clear();
   } else if (!finished && !lesson.reflection) {
     history.set(level, { order: [...order], tried, drawings, remark, scroll: gallery.scrollLeft });
   }
@@ -236,6 +250,8 @@ function setLesson(next, restart) {
       checklist.append(row);
     }
   }
+  goalList.hidden = level !== 0;
+  advance.disabled = false;
   advance.hidden = finished;
   previous.hidden = !level;
   stack.hidden = !evaluation || lesson.drawing;
@@ -357,13 +373,6 @@ function draw() {
   paint(canvas, reverse, reduced.matches ? stillFrame : t, ink);
   if (!reduced.matches && t < 3.2)
     animation = requestAnimationFrame(draw);
-}
-// English allows both subject–verb–object and fronted object–subject–verb.
-// Each pair gives the physical slots for “who?” and “what?”, in that order.
-function roles(board) {
-  if (board[1] === 'ate') return [0, 2];
-  if (board[2] === 'ate') return [1, 0];
-  return [];
 }
 function sizeMagnets() {
   if (!evaluation) return;
@@ -565,9 +574,8 @@ function changed() {
   } else if (order.every(Boolean)) {
     const sentence = order.join(' ');
     if (!found.has(sentence)) {
-      found.add(sentence);
+      found.set(sentence, [...order]);
       updateChecklist();
-      refreshTasks();
     }
     remark = found.size < sentenceCount ? 'What other order works?' : '';
   }
