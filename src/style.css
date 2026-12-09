@@ -472,6 +472,7 @@ span.role { cursor: grab; pointer-events: none; }
 .paper p { margin: 0; }
 .paper .display-line { font: 600 clamp(24px, 4vw, 36px)/1.2 Georgia, serif; margin-bottom: 14px; }
 .opening-art { display: block; width: 100%; aspect-ratio: 330/214; }
+.opening-paper figcaption { margin-top: 8px; line-height: 1.15; }
 .language-paper { padding-block: 15px; }
 .language-paper + .language-paper { rotate: 1deg; }
 .language-paper strong { white-space: nowrap; text-decoration: underline; text-underline-offset: .15em; }
