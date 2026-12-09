@@ -16,6 +16,10 @@ export const sentenceGoals = [
 
 const artWords = ['red', 'heart', 'blue', 'draw', 'circle', 'gold', 'hexagon'];
 const mathWords = ['3', '−', '2', '×', '+'];
+const arithmeticTasks = [['2', '+', '3'], ['3', '−', '2'], ['2', '×', '3']].map(([a, op, b]) => {
+  const key = inspect([a, b, op]).stack[0].key;
+  return { label: [a, op, b].join(' '), matches: item => item.key === key };
+});
 // A target describes the picture on the paper. Other valid pictures still draw.
 const basicDrawings = [
   { label: 'A red heart', matches: item => item.label === 'red heart' },
@@ -30,7 +34,7 @@ export const lessons = [
   { title: 'Can you rearrange this sentence?', sentence: true, words: ['Alex', 'ate', 'an apple'], slots: 3 },
   { title: 'Where does the verb go?', card: 'languages' },
   { title: 'Let’s speak Polish…', card: 'notation' },
-  { title: 'What can you make with 2 and 3?', words: mathWords, slots: 3 },
+  { title: 'What can you make with 2 and 3?', words: mathWords, slots: 3, tasks: arithmeticTasks },
   { title: 'Where did the parentheses go?', card: 'calculator' },
   puzzle('Can you build this expression?', '(8 − 3) × 2', ['8', '×', '3', '−', '2'], ['8','3','−','2','×']),
   puzzle('What about two pairs of parentheses?', '(2 + 3) × (7 − 4)', ['2', '×', '3', '−', '7', '+', '4'], ['2','3','+','7','4','−','×']),

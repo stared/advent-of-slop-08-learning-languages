@@ -68,3 +68,15 @@ test('arithmetic precedes the single drawing activity, with two distinct groupin
   assert.equal(evaluateLesson(firstPuzzle, ['8','3','2','×','−']).solved, false);
   assert.equal(evaluateLesson(advanced, ['2','3','+','7','4','−','×']).solved, true);
 });
+
+test('the arithmetic checklist respects operand order for subtraction', () => {
+  const checked = words => {
+    const { frame } = evaluateLesson(numbers, words);
+    return numbers.tasks.filter(task => task.matches(frame.stack[0])).map(task => task.label);
+  };
+  assert.deepEqual(checked(['2', '3', '+']), ['2 + 3']);
+  assert.deepEqual(checked(['3', '2', '+']), ['2 + 3']);
+  assert.deepEqual(checked(['3', '2', '−']), ['3 − 2']);
+  assert.deepEqual(checked(['2', '3', '−']), []);
+  assert.deepEqual(checked(['3', '2', '×']), ['2 × 3']);
+});

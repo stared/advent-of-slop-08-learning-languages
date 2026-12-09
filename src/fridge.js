@@ -219,14 +219,10 @@ function setLesson(next, restart) {
   gallery.scrollLeft = saved?.scroll ?? 0;
   if (evaluation) {
     checklist.replaceChildren();
-    const goals = lesson.tasks?.map(task => [task.label, task.label]) ??
-      (lesson.target ? [[lesson.expression, lesson.expression]] :
-      [['+', 'Add two numbers'],
-       ['−', 'Subtract two numbers'],
-       ['×', 'Multiply two numbers']]);
-    for (const [key,label] of goals) {
+    const goals = lesson.tasks?.map(task => task.label) ?? [lesson.expression];
+    for (const label of goals) {
       const row = document.createElement('li');
-      row.dataset.goal = key;
+      row.dataset.goal = label;
       row.textContent = label;
       checklist.append(row);
     }
@@ -543,7 +539,11 @@ function changed() {
     evaluation = evaluateLesson(lesson, order);
     remark = evaluation.message;
     if (evaluation.solved && !lesson.drawing) {
-      tried.add(lesson.target ? lesson.expression : order.filter(Boolean).at(-1));
+      if (lesson.target) tried.add(lesson.expression);
+      else {
+        const task = lesson.tasks.find(task => task.matches(evaluation.frame.stack[0]));
+        if (task) tried.add(task.label);
+      }
       refreshTasks();
     }
     render();
