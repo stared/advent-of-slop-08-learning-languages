@@ -25,23 +25,22 @@ function oval(
   c.fillStyle = color;
   c.fill();
 }
-function apple(c: Brush, hungry: boolean, t: number) {
+function apple(c: Brush, hungry: boolean) {
   path(c, 'M-2 -29 Q-2 -48 5 -51', '', ink, 4);
   path(c, 'M0 -34 Q8 -56 28 -49 Q19 -33 0 -34', '#62754d');
   path(
     c,
-    'M-2 -31 C-22 -45 -45 -29 -41 -4 C-38 20 -26 39 -13 38 Q-3 35 1 36 C22 48 38 16 40 -5 C42 -29 26 -41 11 -36 Z',
+    hungry
+      ? 'M-2 -31 C-22 -45 -45 -29 -41 -4 Q-25 -1 -7 0 Q-13 12 -36 21 Q-24 43 -13 38 Q-3 35 1 36 C22 48 38 16 40 -5 C42 -29 26 -41 11 -36 Z'
+      : 'M-2 -31 C-22 -45 -45 -29 -41 -4 C-38 20 -26 39 -13 38 Q-3 35 1 36 C22 48 38 16 40 -5 C42 -29 26 -41 11 -36 Z',
     '#cc503a',
   );
   path(c, 'M-29 -14 Q-29 -23 -21 -25', '', '#ef9372', 3);
   if (hungry) {
     oval(c, -17, -10, 5, 7, '#fff6df');
     oval(c, -19, -10, 2.4, 3.8, ink);
-    c.save();
-    c.translate(0, Math.sin(t * 5) * 2);
-    path(c, 'M-40 0 Q-17 11 1 2 Q-13 34 -35 19 Z', ink);
-    path(c, 'M-32 4 L-27 14 L-22 7 M-18 7 L-14 16 L-9 7', '#fffae8');
-    c.restore();
+    path(c, 'M-40 -5 Q-17 -2 1 -5 Q-4 13 -35 22 Q-13 9 -9 1 Q-26 1 -40 -5 Z', ink);
+    path(c, 'M-37 -4 L-33 4 L-28 -2 M-24 -2 L-20 5 L-15 -1 M-31 19 L-28 11 L-24 16', '#fff6df', ink, 0.9);
   }
 }
 function alex(c: Brush, t: number, running: boolean, mouthOpen = false) {
@@ -63,29 +62,35 @@ function alex(c: Brush, t: number, running: boolean, mouthOpen = false) {
   c.restore();
   path(
     c,
-    'M-13 -76 Q-27 -68 -31 -46 L-23 5 Q-2 12 23 3 L21 -45 Q17 -66 4 -73 Z',
+    'M-13 -76 Q-24 -73 -27 -59 L-24 -29 L-25 4 Q-3 11 22 5 L20 -48 Q17 -68 6 -74 Z',
     '#586fa0',
   );
   path(c, 'M-24 -2 Q-3 4 22 -2', '', '#394e78', 3);
   path(c, 'M-4 -87 L11 -88 L12 -71 Q6 -60 -5 -72 Z', '#cd8865');
+  path(c, 'M-8 -73 Q1 -65 12 -72', '', '#394e78', 3);
+  c.save();
+  if (running) c.scale(-1, 1);
   path(
     c,
-    'M-20 -112 Q-15 -131 5 -126 Q22 -124 22 -108 L29 -99 L22 -96 Q24 -78 10 -77 Q-7 -75 -15 -92 Z',
+    'M-20 -112 Q-15 -131 5 -126 Q22 -124 21 -108 L26 -101 Q27 -99 21 -98 Q21 -81 9 -80 Q-5 -80 -15 -93 Z',
     '#e0a17a',
   );
   path(
     c,
-    'M-21 -94 C-39 -100 -36 -115 -29 -118 C-34 -133 -18 -142 -9 -137 C-4 -149 14 -144 16 -137 C32 -140 39 -119 23 -113 Q15 -109 7 -116 Q7 -103 -4 -101 L-8 -90 L-16 -87 Z',
+    'M-24 -104 C-30 -119 -22 -134 -8 -137 Q-13 -141 -16 -141 Q-5 -144 2 -138 C13 -142 27 -130 26 -116 Q19 -119 17 -120 Q17 -114 9 -110 L10 -117 Q3 -113 -1 -104 Q-9 -105 -11 -97 Q-10 -87 -15 -81 L-18 -86 Q-20 -79 -27 -78 Q-24 -86 -25 -92 L-30 -88 Q-29 -98 -24 -104 Z',
     ink,
   );
-  oval(c, -8, -101, 5, 7, '#e0a17a');
-  oval(c, 17, -108, 1.8, 2.4, ink);
+  oval(c, -7, -100, 4, 6, '#e0a17a');
+  oval(c, 16, -106, 1.8, 2.4, ink);
   if (mouthOpen) {
     path(c, 'M8 -93 Q17 -95 23 -96 L21 -82 Q12 -78 8 -93 Z', ink);
     path(c, 'M12 -85 Q16 -89 21 -86 L20 -82 Q15 -80 12 -85 Z', '#d98279');
+  } else if (running) {
+    oval(c, 17, -90, 2.6, 3.8, ink);
   } else {
     path(c, 'M16 -89 Q20 -87 22 -90', '', ink, 1.6);
   }
+  c.restore();
   c.save();
   c.translate(-14, -57);
   c.rotate(running ? 0.3 * sway : 0.02 * sway);
@@ -201,7 +206,7 @@ export function paintWords(
     } else {
       if (eater === word) c.scale(-1, 1);
       revealInk(c, ink[word], -60, 48, 52);
-      apple(c, eater === word, 0);
+      apple(c, eater === word);
     }
     c.restore();
   });
@@ -248,7 +253,7 @@ export function paint(
     }
   }
   revealInk(c, ink['an apple'], -60, 48, 52);
-  apple(c, hungry, t);
+  apple(c, hungry);
   c.restore();
 }
 
@@ -332,7 +337,7 @@ export function celebrate(canvas: HTMLCanvasElement, t: number) {
   c.save();
   c.translate(x, 35 + Math.sin(t * 6) * 3);
   c.scale(-0.9, 0.9);
-  apple(c, true, t);
+  apple(c, true);
   c.restore();
   c.save();
   c.translate(x + 95, 29);
