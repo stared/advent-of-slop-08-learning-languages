@@ -6,7 +6,9 @@ import { lessons, roles, sentenceGoals, evaluateLesson, showStack, addStamp, pla
 let level = 0;
 let lesson = lessons[0];
 let words = [];
-const bankColumns = 3;
+const pieceLabels = new Map();
+const labelOf = id => pieceLabels.get(id) ?? null;
+let bankColumns = 3;
 let evaluation = null;
 let drawings = new Map();
 let folded = new Set();
@@ -48,7 +50,7 @@ function threadLayer(surface) {
     const bounds = layer.getBoundingClientRect();
     const active = new Set();
     for (const [socket, word] of bounds.width ? pairs : []) {
-      const key = socket.closest('[data-word]').dataset.word + ':' + socket.dataset.role + ':' + word.dataset.word;
+      const key = socket.closest('[data-word]').dataset.piece + ':' + socket.dataset.role + ':' + word.dataset.piece;
       const a = socket.getBoundingClientRect(), b = word.getBoundingClientRect();
       const x = a.left + a.width / 2 - bounds.left, y = a.top - bounds.top;
       const endX = b.left + b.width / 2 - bounds.left, endY = b.top + 4 - bounds.top;
@@ -131,7 +133,7 @@ const connect = threadLayer(door);
 function drawThreads() {
   const pairs = [];
   for (const socket of placed.querySelectorAll('[data-input]')) {
-    const word = placed.querySelector(`[data-word="${socket.dataset.input}"]`);
+    const word = placed.querySelector(`[data-piece="${socket.dataset.input}"]`);
     if (word) pairs.push([socket, word]);
   }
   connect(pairs);
@@ -203,14 +205,21 @@ function setLesson(next, restart) {
   level = next;
   lesson = lessons[level];
   finished = !!lesson.finish;
-  words = lesson.words ?? [];
+  pieceLabels.clear();
+  (lesson.words ?? []).forEach((label, home) => {
+    // Arithmetic magnets can share a face. Their tray positions identify each physical copy.
+    const id = lesson.drawing || lesson.sentence ? label : 'tile-' + home;
+    pieceLabels.set(id, label);
+  });
+  words = [...pieceLabels.keys()];
+  bankColumns = words.length > 9 ? 4 : 3;
   order = saved?.order ?? opening();
   remark = saved?.remark ?? '';
   tried = saved?.tried ?? new Set();
   drawings = saved?.drawings ?? new Map();
   selectedRole = null;
   firstSeen.clear();
-  evaluation = lesson.words && !lesson.sentence ? evaluateLesson(lesson, order) : null;
+  evaluation = lesson.words && !lesson.sentence ? evaluateLesson(lesson, order.map(labelOf)) : null;
   started = performance.now();
   screen.classList.toggle('later', !!evaluation);
   screen.classList.toggle('interlude', !!lesson.card);
@@ -390,10 +399,12 @@ function render() {
     ...words.filter((x) => !order.includes(x)),
   ]) {
     const piece = document.createElement('span');
-    const labels = w === 'ate' ? ['who?', 'what?'] : ports(w).map(p => p.label);
+    const label = labelOf(w);
+    const labels = label === 'ate' ? ['who?', 'what?'] : ports(label).map(p => p.label);
     piece.className = 'unit' + (labels.length ? ' op' : '');
-    piece.dataset.word = w;
-    piece.setAttribute('aria-label', w);
+    piece.dataset.piece = w;
+    piece.dataset.word = label;
+    piece.setAttribute('aria-label', label);
     const inSentence = order.includes(w);
     if (labels.length) {
       const holes = document.createElement('span');
@@ -424,7 +435,7 @@ function render() {
         );
         port.setAttribute(
           'aria-label',
-          label + ' ' + (value || 'empty'),
+          label + ' ' + (labelOf(value) ?? 'empty'),
         );
         holes.append(port);
       }
@@ -433,8 +444,8 @@ function render() {
     const face = document.createElement('button');
     face.type = 'button';
     face.className = 'word-face';
-    face.setAttribute('aria-label', w);
-    face.textContent = w;
+    face.setAttribute('aria-label', label);
+    face.textContent = label;
     piece.append(face);
     // Give words permanent homes; lifting one must not change its neighbours' coordinates.
     const home = words.indexOf(w);
@@ -493,11 +504,11 @@ async function foldDrawingInputs({ frame, drawing }) {
     if (isDraw && !drawing) continue;
     const key = JSON.stringify([index, order.slice(result.start, index + 1)]);
     folded.add(key);
-    const card = placed.querySelector(`[data-word="${operator}"]`);
+    const card = placed.querySelector(`[data-piece="${operator}"]`);
     const sockets = card.querySelectorAll('.role');
     frame.sockets.get(index).forEach(({ label, item }, i) => {
       // A modifier already holds its input. Only the resulting magnet moves on.
-      const piece = placed.querySelector(`[data-word="${order[item.end]}"]`);
+      const piece = placed.querySelector(`[data-piece="${order[item.end]}"]`);
       const socket = sockets[i];
       piece.dataset.intoSocket = i;
       piece.dataset.intoWord = operator;
@@ -523,7 +534,7 @@ async function foldDrawingInputs({ frame, drawing }) {
   refreshTasks();
 }
 function place(candidate, target) {
-  const error = placementError(lesson, candidate);
+  const error = placementError(lesson, candidate.map(labelOf));
   if (error) {
     reject(error, target);
     return;
@@ -547,7 +558,7 @@ function move(word, destination) {
     const candidate = [...order];
     if (source >= 0) candidate[source] = order[index];
     candidate[index] = word;
-    const target = destination && placed.querySelector(`[data-word="${destination}"]`);
+    const target = destination && placed.querySelector(`[data-piece="${destination}"]`);
     place(candidate, target || null);
     return;
   }
@@ -559,7 +570,7 @@ function changed() {
   started = performance.now();
   remark = '';
   if (evaluation) {
-    evaluation = evaluateLesson(lesson, order);
+    evaluation = evaluateLesson(lesson, order.map(labelOf));
     remark = evaluation.message;
     if (evaluation.task && !lesson.drawing) {
       tried.add(evaluation.task.label);
@@ -582,10 +593,10 @@ function changed() {
 }
 function acceptsInput(operator, role, word) {
   if (lesson.sentence) return word !== 'ate';
-  return ports(operator)[role]?.kind === literal(word, 0)?.kind;
+  return ports(labelOf(operator))[role]?.kind === literal(labelOf(word), 0)?.kind;
 }
 function fillRole(word, role, operator) {
-  const target = placed.querySelector(`[data-word="${operator}"] [data-role="${role}"]`);
+  const target = placed.querySelector(`[data-piece="${operator}"] [data-role="${role}"]`);
   if (!acceptsInput(operator, role, word)) {
     reject(evaluation ? 'This socket takes a number.' : 'This socket takes a person or a thing.', target);
     return;
@@ -644,10 +655,10 @@ async function putWordsBack() {
       let owner = piece;
       while (owner.style.visibility === 'hidden' && owner.dataset.intoWord) {
         const slot = Number(owner.dataset.intoSocket);
-        owner = placed.querySelector(`[data-word="${owner.dataset.intoWord}"]`);
+        owner = placed.querySelector(`[data-piece="${owner.dataset.intoWord}"]`);
         origin = owner.querySelectorAll('.role')[slot];
       }
-      return [piece.dataset.word, origin.getBoundingClientRect()];
+      return [piece.dataset.piece, origin.getBoundingClientRect()];
     }),
   );
   if (!origins.size) return;
@@ -655,13 +666,13 @@ async function putWordsBack() {
   order = opening();
   remark = '';
   selectedRole = null;
-  if (evaluation) evaluation = evaluateLesson(lesson, order);
+  if (evaluation) evaluation = evaluateLesson(lesson, order.map(labelOf));
   render();
   if (!reduced.matches) {
     // Measure with the door closed so each word falls to its own resting spot.
     const falls = [];
     for (const piece of loose.querySelectorAll('[data-word]')) {
-      const from = origins.get(piece.dataset.word);
+      const from = origins.get(piece.dataset.piece);
       if (!from) continue;
       const to = piece.getBoundingClientRect();
       const dx = from.left + from.width / 2 - to.left - to.width / 2;
@@ -700,7 +711,7 @@ screen.addEventListener('click', (e) => {
     piece = e.target.closest('[data-word]');
   if (port) {
     const role = Number(port.dataset.role);
-    const word = piece.dataset.word;
+    const word = piece.dataset.piece;
     selectedRole = selectedRole?.word === word && selectedRole.role === role ? null : { word, role };
     render();
     return;
@@ -710,7 +721,7 @@ screen.addEventListener('click', (e) => {
     return;
   }
   if (piece) {
-    const w = piece.dataset.word;
+    const w = piece.dataset.piece;
     if (selectedRole && w !== selectedRole.word) fillRole(w, selectedRole.role, selectedRole.word);
     else move(w, order.includes(w) ? 'tray' : undefined);
   }
@@ -754,7 +765,7 @@ screen.addEventListener('click', (e) => {
       if (Math.hypot(e.clientX - lifted.x, e.clientY - lifted.y) < 5)
         return;
       lifted.dragging = true;
-      if (order.includes(piece.dataset.word))
+      if (order.includes(piece.dataset.piece))
         loose.classList.add('returning');
       piece.style.width = piece.offsetWidth + 'px';
       piece.style.height = piece.offsetHeight + 'px';
@@ -767,8 +778,8 @@ screen.addEventListener('click', (e) => {
     piece.style.top = e.clientY - lifted.dy + 'px';
     const hit = document.elementFromPoint(e.clientX, e.clientY);
     const candidate = screen.contains(hit) ? hit?.closest('button.role:enabled') : null;
-    const socket = candidate && acceptsInput(candidate.closest('[data-word]').dataset.word,
-      Number(candidate.dataset.role), piece.dataset.word) ? candidate : null;
+    const socket = candidate && acceptsInput(candidate.closest('[data-word]').dataset.piece,
+      Number(candidate.dataset.role), piece.dataset.piece) ? candidate : null;
     const previous = screen.querySelector('.role.aim');
     if (previous !== socket) {
       previous?.classList.remove('aim');
@@ -782,11 +793,11 @@ screen.addEventListener('click', (e) => {
       release();
       return;
     }
-    const word = lifted.piece.dataset.word;
+    const word = lifted.piece.dataset.piece;
     const hit = document.elementFromPoint(e.clientX, e.clientY);
     const row = hit?.closest('.row');
     const port = hit?.closest('button.role');
-    const onto = hit?.closest('[data-word]')?.dataset.word;
+    const onto = hit?.closest('[data-word]')?.dataset.piece;
     release();
     suppressClick = true;
     if (port) {

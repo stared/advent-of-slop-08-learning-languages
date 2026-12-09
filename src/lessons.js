@@ -37,7 +37,7 @@ export const lessons = [
   { title: 'What can you make with three magnets?', words: mathWords, slots: 3, tasks: arithmeticTasks },
   {
     title: 'Which operation comes first?', puzzle: true,
-    words: ['8', '×', '3', '−', '2'], slots: 5,
+    words: ['8', '+', '4', '×', '1', '−', '3', '÷', '+', '2'], slots: 5,
     tasks: [
       expressionTask('(8 − 3) × 2', ['8', '3', '−', '2', '×']),
       expressionTask('8 − (3 × 2)', ['8', '3', '2', '×', '−']),
@@ -45,10 +45,10 @@ export const lessons = [
   },
   {
     title: 'Which result do you need next?', puzzle: true,
-    words: ['9', '×', '3', '−', '5', '+', '2'], slots: 7,
+    words: ['5', '÷', '2', '+', '9', '×', '6', '−', '+', '8', '3', '1'], slots: 7,
     tasks: [
       expressionTask('(9 − 5) × (3 + 2)', ['9', '5', '−', '3', '2', '+', '×']),
-      expressionTask('(9 − (5 + 2)) × 3', ['9', '5', '2', '+', '−', '3', '×']),
+      expressionTask('9 + 8 ÷ (2 + 6)', ['9', '8', '2', '6', '+', '÷', '+']),
     ],
   },
   { title: 'What else can an operator do?', card: 'beyond-numbers' },
@@ -106,22 +106,30 @@ export function placementError(lesson, candidate) {
     const fits = orders.some(words => candidate.every((w, index) => !w || w === words[index]));
     return fits ? '' : 'The eater or the thing eaten comes first.';
   }
-  const fits = board => {
+  const remaining = [...lesson.words];
+  for (const word of candidate) {
+    if (word === null) continue;
+    const index = remaining.indexOf(word);
+    if (index < 0) return 'That magnet is already in use.';
+    remaining.splice(index, 1);
+  }
+  const fits = (board, available) => {
     const gap = board.indexOf(null);
     const prefix = gap < 0 ? board : board.slice(0, gap);
     const frame = inspect(prefix);
     if (frame.error) return false;
     if (frame.done && (gap < 0 || !board.slice(gap).some(Boolean))) return true;
     if (gap < 0 || frame.stack.some(item => item.kind === 'picture')) return false;
-    for (const w of lesson.words) {
-      if (board.includes(w)) continue;
+    for (const w of new Set(available)) {
       const trial = [...board];
       trial[gap] = w;
-      if (fits(trial)) return true;
+      const rest = [...available];
+      rest.splice(rest.indexOf(w), 1);
+      if (fits(trial, rest)) return true;
     }
     return false;
   };
-  if (fits(candidate)) return '';
+  if (fits(candidate, remaining)) return '';
   const gap = candidate.indexOf(null);
   const frame = inspect(gap < 0 ? candidate : candidate.slice(0, gap));
   if (frame.error) return frame.error;

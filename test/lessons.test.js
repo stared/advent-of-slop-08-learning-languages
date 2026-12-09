@@ -73,7 +73,7 @@ test('each grouping puzzle has two independently achievable expressions', () => 
     [firstPuzzle, ['8','3','−','2','×'], '(8 − 3) × 2'],
     [firstPuzzle, ['8','3','2','×','−'], '8 − (3 × 2)'],
     [advanced, ['9','5','−','3','2','+','×'], '(9 − 5) × (3 + 2)'],
-    [advanced, ['9','5','2','+','−','3','×'], '(9 − (5 + 2)) × 3'],
+    [advanced, ['9','8','2','6','+','÷','+'], '9 + 8 ÷ (2 + 6)'],
   ]) {
     for (let n = 1; n <= words.length; n++) {
       assert.equal(placementError(lesson, board(lesson, words.slice(0, n))), '');
@@ -83,6 +83,14 @@ test('each grouping puzzle has two independently achievable expressions', () => 
   const other = evaluateLesson(firstPuzzle, ['8','3','×','2','−']);
   assert.equal(other.task, undefined);
   assert.match(other.message, /You made/);
+});
+
+test('spare magnets allow repeated addition up to the number of copies on the fridge', () => {
+  for (const lesson of [firstPuzzle, advanced]) {
+    assert.ok(lesson.words.length > lesson.slots);
+    assert.equal(placementError(lesson, board(lesson, ['8','3','+','2','+'])), '');
+  }
+  assert.match(placementError(advanced, ['9','5','+','3','+','2','+']), /already in use/);
 });
 
 test('the arithmetic checklist respects operand order for subtraction', () => {
