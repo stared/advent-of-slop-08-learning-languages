@@ -9,6 +9,7 @@ let words = [];
 let evaluation = null;
 let drawings = new Map();
 let folded = new Set();
+let calculatorStack = [3];
 
 function threadLayer(surface) {
   const ns = 'http://www.w3.org/2000/svg';
@@ -191,6 +192,7 @@ function setLesson(next, restart) {
   if (restart) {
     history.clear();
     found.clear();
+    calculatorStack = [3];
   } else if (lesson.words) {
     history.set(level, { order: [...order], tried, drawings, remark, scroll: gallery.scrollLeft });
   }
@@ -213,19 +215,19 @@ function setLesson(next, restart) {
   board.hidden = !lesson.card;
   board.replaceChildren();
   if (lesson.card) board.append(document.getElementById('card-' + lesson.card).content.cloneNode(true));
+  if (lesson.card === 'calculator') showCalculator();
   screen.classList.toggle('finished', finished);
   screen.querySelector('.finish').hidden = !finished;
   screen.querySelector('.reset').textContent = evaluation && !lesson.drawing ? 'Put the magnets back' : 'Put the words back';
   checklist.hidden = finished;
-  checklist.setAttribute('aria-label', lesson.sentence ? 'Sentence discoveries' : lesson.drawing ? 'Drawing tasks' : lesson.target ? 'Target expression' : 'Operations to try');
+  checklist.setAttribute('aria-label', lesson.sentence ? 'Sentence discoveries' : lesson.drawing ? 'Drawing tasks' : lesson.puzzle ? 'Target expressions' : 'Operations to try');
   gallery.hidden = !lesson.drawing;
   folded.clear();
   gallery.replaceChildren(...drawings.values());
   gallery.scrollLeft = saved?.scroll ?? 0;
   if (evaluation) {
     checklist.replaceChildren();
-    const goals = lesson.tasks?.map(task => task.label) ?? [lesson.expression];
-    for (const label of goals) {
+    for (const { label } of lesson.tasks) {
       const row = document.createElement('li');
       row.dataset.goal = label;
       row.textContent = label;
@@ -237,7 +239,7 @@ function setLesson(next, restart) {
   previous.hidden = !level;
   stack.hidden = !evaluation || lesson.drawing;
   canvas.hidden = !!evaluation;
-  screen.classList.toggle('long-expression', !!lesson.target);
+  screen.classList.toggle('long-expression', !!lesson.puzzle);
   sizeMagnets();
   placed.style.setProperty('--slots', lesson.slots);
   const columns = words.length > 7 ? 4 : 3;
@@ -253,6 +255,40 @@ function setLesson(next, restart) {
   refreshTasks();
   render();
 }
+function showCalculator() {
+  const rows = screen.querySelectorAll('.calculator-stack output');
+  rows.forEach((row, i) => {
+    const n = calculatorStack[calculatorStack.length - rows.length + i];
+    row.textContent = n === undefined ? '' : n >= 1e7 ? n.toExponential(3) : String(n);
+  });
+  screen.querySelector('[data-calc="add"]').disabled = calculatorStack.length < 2;
+}
+function pressCalculatorKey(key) {
+  if (key === 'enter') {
+    calculatorStack.push(calculatorStack.at(-1));
+    if (calculatorStack.length > 4) calculatorStack.shift();
+  } else {
+    if (calculatorStack.length < 2) return;
+    const sum = calculatorStack.at(-1) + calculatorStack.at(-2);
+    calculatorStack.splice(-2, 2, sum);
+  }
+  showCalculator();
+  if (!reduced.matches) {
+    const cells = screen.querySelectorAll('.calculator-stack output');
+    for (const cell of cells) {
+      if (cell.textContent) cell.animate([{translate: key === 'enter' ? '0 5px' : '0 -4px'}, {translate: '0 0'}], 160);
+    }
+  }
+}
+document.addEventListener('keydown', event => {
+  if (door.inert || lesson.card !== 'calculator' || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (event.composedPath().some(el => el instanceof HTMLElement && el.matches('button, a')) && event.key === 'Enter') return;
+  if (event.target.closest('select')) return;
+  if (event.key === 'Enter' || event.key === '+') {
+    event.preventDefault();
+    pressCalculatorKey(event.key === 'Enter' ? 'enter' : 'add');
+  }
+});
 function focusLessonTitle() {
   heading.focus({ preventScroll: true });
   if (heading.getBoundingClientRect().top < 36) heading.scrollIntoView({ block: 'start' });
@@ -517,9 +553,7 @@ async function foldDrawingInputs({ frame, drawing }) {
   const key = JSON.stringify(drawing.picture);
   if (!drawings.has(key)) drawings.set(key, addStamp(gallery, drawing));
   gallery.scrollLeft = drawings.get(key).offsetLeft;
-  for (const task of lesson.tasks) {
-    if (task.matches(drawing)) tried.add(task.label);
-  }
+  if (evaluation.task) tried.add(evaluation.task.label);
   refreshTasks();
 }
 function place(candidate, target) {
@@ -561,12 +595,8 @@ function changed() {
   if (evaluation) {
     evaluation = evaluateLesson(lesson, order);
     remark = evaluation.message;
-    if (evaluation.solved && !lesson.drawing) {
-      if (lesson.target) tried.add(lesson.expression);
-      else {
-        const task = lesson.tasks.find(task => task.matches(evaluation.frame.stack[0]));
-        if (task) tried.add(task.label);
-      }
+    if (evaluation.task && !lesson.drawing) {
+      tried.add(evaluation.task.label);
       refreshTasks();
     }
     render();
@@ -698,6 +728,11 @@ let suppressClick = false;
 screen.addEventListener('click', (e) => {
   if (suppressClick) {
     suppressClick = false;
+    return;
+  }
+  const calculatorKey = e.target.closest('[data-calc]');
+  if (calculatorKey) {
+    pressCalculatorKey(calculatorKey.dataset.calc);
     return;
   }
   const port = e.target.closest('button.role'),

@@ -476,11 +476,20 @@ span.role { display: grid; place-items: center; cursor: grab; pointer-events: no
 .language-paper strong { white-space: nowrap; text-decoration: underline; text-underline-offset: .15em; }
 .language-paper .translation { margin-top: 6px; font: 400 14px/1.3 system-ui; }
 .story-board .backstage { width: min(74%, 220px); aspect-ratio: 360/214; }
-.calculator-paper kbd {
-  display: inline-block; margin: 9px 0 19px; padding: 6px 20px;
-  background: #282e32; color: #fff; box-shadow: 1px 3px 0 #111;
-  border-top: 2px solid #636c70; font: 600 18px/1.2 system-ui;
+.calculator-demo { width: min(100%, 190px); margin: 18px auto 0; padding: 10px; background: #39413e; }
+.calculator-stack { display: grid; grid-template-columns: auto 1fr; background: #202725; color: #ffaba1; padding: 4px 10px; text-align: right; }
+.calculator-stack output { grid-column: 2; display: block; height: 1.15em; font: 20px/1.15 monospace; }
+.calculator-stack span { grid-column: 1; text-align: left; font: 12px/1.9 system-ui; color: #d3dad4; }
+.calculator-stack .saved-label { grid-row: 1 / 4; }
+.calculator-stack .display-label { grid-row: 4; border-top: 1px solid #68716c; }
+.calculator-stack output:last-child { border-top: 1px solid #68716c; color: #fff3e8; }
+.calculator-keys { display: grid; grid-template-columns: 2fr 1fr; gap: 7px; margin-top: 9px; }
+.calculator-keys button {
+  min-height: 44px; background: #f4f1e9; color: #262e29; box-shadow: 0 2px 0 #161c18;
+  border: 0; font: 650 15px/1 system-ui; cursor: pointer;
 }
+.calculator-keys button:active { translate: 0 1px; }
+.calculator-keys button:disabled { color: #777e79; cursor: default; }
 .print-paper { text-align: left; }
 .print-paper figure { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 22px 0 0; }
 .print-paper code { font: 400 clamp(12px, 2.4vw, 17px)/1.4 monospace; }

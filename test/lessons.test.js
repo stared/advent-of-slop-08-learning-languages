@@ -64,9 +64,24 @@ test('arithmetic precedes the single drawing activity, with two distinct groupin
   assert.equal(english.sentence, true);
   assert.equal(numbers.slots, 3);
   assert.equal(basic.drawing, true);
-  assert.equal(evaluateLesson(firstPuzzle, ['8','3','−','2','×']).solved, true);
-  assert.equal(evaluateLesson(firstPuzzle, ['8','3','2','×','−']).solved, false);
-  assert.equal(evaluateLesson(advanced, ['2','3','+','7','4','−','×']).solved, true);
+  assert.deepEqual([numbers, firstPuzzle, advanced, basic].map(lesson => lesson.tasks.length), [2, 2, 2, 2]);
+});
+
+test('each grouping puzzle has two independently achievable expressions', () => {
+  for (const [lesson, words, expected] of [
+    [firstPuzzle, ['8','3','−','2','×'], '(8 − 3) × 2'],
+    [firstPuzzle, ['8','3','2','×','−'], '8 − (3 × 2)'],
+    [advanced, ['9','5','−','3','2','+','×'], '(9 − 5) × (3 + 2)'],
+    [advanced, ['9','5','2','+','−','3','×'], '(9 − (5 + 2)) × 3'],
+  ]) {
+    for (let n = 1; n <= words.length; n++) {
+      assert.equal(placementError(lesson, board(lesson, words.slice(0, n))), '');
+    }
+    assert.equal(evaluateLesson(lesson, words).task.label, expected);
+  }
+  const other = evaluateLesson(firstPuzzle, ['8','3','×','2','−']);
+  assert.equal(other.task, undefined);
+  assert.match(other.message, /You made/);
 });
 
 test('the arithmetic checklist respects operand order for subtraction', () => {
@@ -78,5 +93,5 @@ test('the arithmetic checklist respects operand order for subtraction', () => {
   assert.deepEqual(checked(['3', '2', '+']), ['2 + 3']);
   assert.deepEqual(checked(['3', '2', '−']), ['3 − 2']);
   assert.deepEqual(checked(['2', '3', '−']), []);
-  assert.deepEqual(checked(['3', '2', '×']), ['2 × 3']);
+  assert.deepEqual(checked(['3', '2', '×']), []);
 });

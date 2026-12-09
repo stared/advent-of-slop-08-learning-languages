@@ -16,28 +16,42 @@ export const sentenceGoals = [
 
 const artWords = ['red', 'heart', 'blue', 'draw', 'circle', 'gold', 'hexagon'];
 const mathWords = ['3', '−', '2', '×', '+'];
-const arithmeticTasks = [['2', '+', '3'], ['3', '−', '2'], ['2', '×', '3']].map(([a, op, b]) => {
-  const key = inspect([a, b, op]).stack[0].key;
-  return { label: [a, op, b].join(' '), matches: item => item.key === key };
-});
+function expressionTask(label, solution) {
+  const key = inspect(solution).stack[0].key;
+  return { label, matches: item => item.key === key };
+}
+const arithmeticTasks = [
+  expressionTask('2 + 3', ['2', '3', '+']),
+  expressionTask('3 − 2', ['3', '2', '−']),
+];
 // A target describes the picture on the paper. Other valid pictures still draw.
 const basicDrawings = [
   { label: 'A red heart', matches: item => item.label === 'red heart' },
   { label: 'A blue circle', matches: item => item.label === 'blue circle' },
 ];
-function puzzle(title, expression, words, solution) {
-  return { title, expression, words, slots: words.length, target: inspect(solution).stack[0].key };
-}
-
 export const lessons = [
   { title: 'Can we find a better word order?', card: 'opening' },
   { title: 'Can you rearrange this sentence?', sentence: true, words: ['Alex', 'ate', 'an apple'], slots: 3 },
   { title: 'Where does the verb go?', card: 'languages' },
   { title: 'Let’s speak Polish…', card: 'notation' },
   { title: 'What can you make with 2 and 3?', words: mathWords, slots: 3, tasks: arithmeticTasks },
-  { title: 'Where did the parentheses go?', card: 'calculator' },
-  puzzle('Can you build this expression?', '(8 − 3) × 2', ['8', '×', '3', '−', '2'], ['8','3','−','2','×']),
-  puzzle('What about two pairs of parentheses?', '(2 + 3) × (7 − 4)', ['2', '×', '3', '−', '7', '+', '4'], ['2','3','+','7','4','−','×']),
+  { title: 'What does ENTER do?', card: 'calculator' },
+  {
+    title: 'Which operation comes first?', puzzle: true,
+    words: ['8', '×', '3', '−', '2'], slots: 5,
+    tasks: [
+      expressionTask('(8 − 3) × 2', ['8', '3', '−', '2', '×']),
+      expressionTask('8 − (3 × 2)', ['8', '3', '2', '×', '−']),
+    ],
+  },
+  {
+    title: 'Which result do you need next?', puzzle: true,
+    words: ['9', '×', '3', '−', '5', '+', '2'], slots: 7,
+    tasks: [
+      expressionTask('(9 − 5) × (3 + 2)', ['9', '5', '−', '3', '2', '+', '×']),
+      expressionTask('(9 − (5 + 2)) × 3', ['9', '5', '2', '+', '−', '3', '×']),
+    ],
+  },
   { title: 'What else can an operator do?', card: 'beyond-numbers' },
   { title: 'What can you draw?', prompt: 'Put the verb last.', words: artWords, slots: 3, drawing: true, tasks: basicDrawings },
   { title: 'PostScript on paper', card: 'postscript' },
@@ -71,14 +85,13 @@ export function evaluateLesson(lesson, order) {
   const frame = inspect(order);
   const item = frame.stack[0];
   const firstGap = order.indexOf(null);
-  let solved = frame.done && (firstGap < 0 || !order.slice(firstGap).some(Boolean));
-  const drawing = solved && item.kind === 'picture' ? item : null;
-  let message = frame.error;
-  if (lesson.target && solved) {
-    solved = item.key === lesson.target;
-    if (!solved) message = 'You made ' + item.expr.slice(1, -1) + '.';
-  }
-  return { frame, solved, message, drawing };
+  const complete = frame.done && (firstGap < 0 || !order.slice(firstGap).some(Boolean));
+  const drawing = complete && item.kind === 'picture' ? item : null;
+  const task = complete ? lesson.tasks.find(task => task.matches(item)) : undefined;
+  const message = lesson.puzzle && complete && !task
+    ? 'You made ' + item.expr.slice(1, -1) + '.'
+    : frame.error;
+  return { frame, task, message, drawing };
 }
 
 // Check whether the candidate can still become one expression using these magnets.

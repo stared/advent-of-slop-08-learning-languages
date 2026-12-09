@@ -81,8 +81,18 @@
     <template id="card-calculator">
       <article class="paper calculator-paper">
         <h2>HP-35, 1972</h2>
-        <kbd>ENTER↑</kbd>
-        <p>This pocket calculator kept intermediate results on a stack. You could use each result in the next operation without typing parentheses.</p>
+        <p>Press ENTER to copy the displayed number. Press + to add the bottom two.</p>
+        <div class="calculator-demo">
+          <div class="calculator-stack" role="group" aria-label="Calculator stack, bottom row is the display" aria-live="polite">
+            <span class="saved-label" aria-hidden="true">Saved</span>
+            <output></output><output></output><output></output>
+            <span class="display-label" aria-hidden="true">Display</span><output aria-label="Display"></output>
+          </div>
+          <div class="calculator-keys">
+            <button type="button" data-calc="enter">ENTER↑</button>
+            <button type="button" data-calc="add" aria-label="Add" disabled>+</button>
+          </div>
+        </div>
       </article>
     </template>
     <template id="card-beyond-numbers">
