@@ -21,18 +21,23 @@ const basicDrawings = [
   { label: 'A red heart', matches: item => item.label === 'red heart' },
   { label: 'A blue circle', matches: item => item.label === 'blue circle' },
 ];
+function puzzle(title, expression, words, solution) {
+  return { title, expression, words, slots: words.length, target: inspect(solution).stack[0].key };
+}
+
 export const lessons = [
-  { title: 'Can you rearrange this sentence?', words: ['Alex', 'ate', 'an apple'], slots: 3 },
-  { title: 'Words can go in different orders.', illustration: 'stage', reflection: 'In German, the verb can come last.' },
-  { title: 'What can you draw?', prompt: 'Put the verb last.', words: artWords, slots: 3, drawing: true, tasks: basicDrawings },
-  { title: 'Your drawing', requiresDiscovery: true, reflection: '“Draw” used the color and shape that came before it.' },
+  { title: 'Can we find a better word order?', card: 'opening' },
+  { title: 'Can you rearrange this sentence?', sentence: true, words: ['Alex', 'ate', 'an apple'], slots: 3 },
+  { title: 'Where does the verb go?', card: 'languages' },
+  { title: 'Let’s speak Polish…', card: 'notation' },
   { title: 'What can you make with 2 and 3?', words: mathWords, slots: 3 },
-  { title: 'Two numbers became one.', requiresDiscovery: true, reflection: 'That result can be an input to another operation.' },
-  ...[
-    ['(8 − 3) × 2', ['8', '×', '3', '−', '2'], ['8','3','−','2','×']],
-    ['8 − (3 × 2)', ['8', '×', '3', '−', '2'], ['8','3','2','×','−']],
-    ['(2 + 3) × (7 − 4)', ['2', '×', '3', '−', '7', '+', '4'], ['2','3','+','7','4','−','×']],
-  ].map(([title, words, target]) => ({ title, words, target: inspect(target).stack[0].key, slots: words.length })),
+  { title: 'Where did the parentheses go?', card: 'calculator' },
+  puzzle('Can you build this expression?', '(8 − 3) × 2', ['8', '×', '3', '−', '2'], ['8','3','−','2','×']),
+  puzzle('What about two pairs of parentheses?', '(2 + 3) × (7 − 4)', ['2', '×', '3', '−', '7', '+', '4'], ['2','3','+','7','4','−','×']),
+  { title: 'What else can an operator do?', card: 'beyond-numbers' },
+  { title: 'What can you draw?', prompt: 'Put the verb last.', words: artWords, slots: 3, drawing: true, tasks: basicDrawings },
+  { title: 'PostScript on paper', card: 'postscript' },
+  { title: 'Thanks for playing!', finish: true },
 ];
 
 function shapeCard(item) {
@@ -49,13 +54,6 @@ export function showStack(surface, frame) {
     number.textContent = item.value;
     surface.append(number);
   }
-}
-
-// A player can skip an activity without being shown its discovery.
-export function adjacentLesson(current, direction, hasDiscovery) {
-  const next = current + direction;
-  if (lessons[next]?.requiresDiscovery && !hasDiscovery(next - 1)) return next + direction;
-  return next;
 }
 
 export function addStamp(gallery, item) {
@@ -82,7 +80,7 @@ export function evaluateLesson(lesson, order) {
 // Check whether the candidate can still become one expression using these magnets.
 // Check grammar independently of the goals, including when a player swaps words.
 export function placementError(lesson, candidate) {
-  if (lesson === lessons[0]) {
+  if (lesson.sentence) {
     const orders = [
       ['Alex', 'ate', 'an apple'], ['an apple', 'ate', 'Alex'],
       ['Alex', 'an apple', 'ate'], ['an apple', 'Alex', 'ate'],

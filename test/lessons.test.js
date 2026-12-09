@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lessons, sentenceGoals, adjacentLesson, placementError, evaluateLesson } from '../src/lessons.js';
+import { lessons, sentenceGoals, placementError, evaluateLesson } from '../src/lessons.js';
 
-const [english, basic, numbers, firstPuzzle] = lessons.filter(lesson => !lesson.reflection);
+const [english, numbers, firstPuzzle, advanced, basic] = lessons.filter(lesson => lesson.words);
 
 function board(lesson, words) {
   return [...words, ...Array(lesson.slots - words.length).fill(null)];
@@ -56,25 +56,15 @@ test('the two sentence goals can be discovered separately or together', () => {
   ]) assert.deepEqual(sentenceGoals.map(goal => goal.matches(words)), expected);
 });
 
-test('the first Next always opens the verb-last screen before drawing', () => {
-  for (const hasDiscovery of [() => false, () => true]) {
-    const next = adjacentLesson(0, 1, hasDiscovery);
-    assert.match(lessons[next].reflection, /German/);
-    const drawing = adjacentLesson(next, 1, hasDiscovery);
-    assert.equal(lessons[drawing].drawing, true);
-    assert.equal(adjacentLesson(drawing, -1, hasDiscovery), next);
-    assert.equal(adjacentLesson(next, -1, hasDiscovery), 0);
-  }
-});
-
-test('drawing and number reflections follow a discovery and are skipped otherwise', () => {
-  for (const [i, lesson] of lessons.entries()) {
-    if (!lesson.requiresDiscovery) continue;
-    const discovered = index => index === i - 1;
-    assert.equal(adjacentLesson(i - 1, 1, discovered), i);
-    assert.equal(adjacentLesson(i + 1, -1, discovered), i);
-    assert.equal(adjacentLesson(i - 1, 1, () => false), i + 1);
-    assert.equal(adjacentLesson(i + 1, -1, () => false), i - 1);
-  }
-  assert.equal(adjacentLesson(lessons.length - 1, 1, () => false), lessons.length);
+test('arithmetic precedes the single drawing activity, with two distinct grouping puzzles', () => {
+  assert.deepEqual(lessons.map(stage => stage.card ?? (stage.finish ? 'thanks' : 'task')), [
+    'opening', 'task', 'languages', 'notation', 'task', 'calculator',
+    'task', 'task', 'beyond-numbers', 'task', 'postscript', 'thanks',
+  ]);
+  assert.equal(english.sentence, true);
+  assert.equal(numbers.slots, 3);
+  assert.equal(basic.drawing, true);
+  assert.equal(evaluateLesson(firstPuzzle, ['8','3','−','2','×']).solved, true);
+  assert.equal(evaluateLesson(firstPuzzle, ['8','3','2','×','−']).solved, false);
+  assert.equal(evaluateLesson(advanced, ['2','3','+','7','4','−','×']).solved, true);
 });

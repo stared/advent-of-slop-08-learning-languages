@@ -4,10 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Word magnets · Learning languages</title>
-    <meta name="description" content="Rearrange word magnets, draw shapes, and discover Reverse Polish Notation on a fridge." />
+    <meta name="description" content="Arrange word magnets, try calculator puzzles, and draw shapes with Reverse Polish Notation." />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Word magnets · Learning languages" />
-    <meta property="og:description" content="Rearrange word magnets, draw shapes, and discover Reverse Polish Notation on a fridge." />
+    <meta property="og:description" content="Arrange word magnets, try calculator puzzles, and draw shapes with Reverse Polish Notation." />
     <meta property="og:url" content="%VITE_SITE_URL%/" />
     <meta property="og:image" content="%VITE_SITE_URL%/preview.png" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -18,8 +18,8 @@
   <body>
     <!-- day: the day of December this was made for, 1 to 24. name: the title of that day. -->
     <advent-badge day="8" name="Learning languages"></advent-badge>
-    <main id="magnets">
-      <h1 tabindex="-1">Can you rearrange this sentence?</h1>
+    <main id="magnets" class="interlude">
+      <h1 tabindex="-1">Can we find a better word order?</h1>
       <div class="fridge">
         <div class="worktop">
           <button type="button" class="reset" disabled>Put the words back</button>
@@ -27,11 +27,11 @@
           <span class="rejection-mark" aria-hidden="true" hidden>×</span>
           <p class="comment" aria-live="polite"></p>
           <div class="row loose" aria-label="Loose pieces"></div>
-          <div class="reflection" hidden></div>
+          <div class="story-board" hidden></div>
           <div class="notes">
             <div class="checklist-note">
               <ul class="checklist" aria-label="Sentence discoveries"></ul>
-              <ul class="checklist sentence-goals" aria-label="Goals to continue"></ul>
+              <ul class="checklist sentence-goals" aria-label="Sentence goals"></ul>
               <section class="finish" hidden>
                 <p><span class="changing">math</span> is not weird :)</p>
                 <button type="button" class="restart">Play again</button>
@@ -48,5 +48,49 @@
         </div>
       </div>
     </main>
+    <template id="card-opening">
+      <figure class="paper opening-paper">
+        <canvas class="opening-art" role="img" aria-label="Alex and an apple"></canvas>
+      </figure>
+    </template>
+    <template id="card-languages">
+      <article class="paper language-paper">
+        <h2>German</h2>
+        <p lang="de">… weil Alex einen Apfel <strong>isst</strong>.</p>
+        <p class="translation">… because Alex eats an apple.</p>
+      </article>
+      <article class="paper language-paper">
+        <h2>Japanese</h2>
+        <p lang="ja">アレックスはりんごを<strong>食べる</strong>。</p>
+        <p class="translation">Alex eats an apple.</p>
+      </article>
+      <canvas class="backstage" role="img" aria-label="A verb waits in the wings."></canvas>
+    </template>
+    <template id="card-notation">
+      <article class="paper">
+        <h2 class="display-line">Reverse Polish Notation.</h2>
+        <p>Numbers first. Operation last.</p>
+      </article>
+    </template>
+    <template id="card-calculator">
+      <article class="paper calculator-paper">
+        <h2>HP-35, 1972</h2>
+        <kbd>ENTER↑</kbd>
+        <p>This pocket calculator kept intermediate results on a stack. You could use each result in the next operation without typing parentheses.</p>
+      </article>
+    </template>
+    <template id="card-beyond-numbers">
+      <article class="paper">
+        <p>Give an operator two numbers and it can add them. What could it do with a color and a shape?</p>
+      </article>
+    </template>
+    <template id="card-postscript">
+      <article class="paper print-paper">
+        <p>PostScript tells a printer what to put on a page.</p>
+        <figure><code>12 8 36 20 rectstroke</code><span class="print-outline" role="img" aria-label="Outlined rectangle"></span></figure>
+        <figure><code>12 8 36 20 rectfill</code><span class="print-block" role="img" aria-label="Filled rectangle"></span></figure>
+        <figure><code>30 18 12 0 360 arc fill</code><span class="print-disc" role="img" aria-label="Filled circle"></span></figure>
+      </article>
+    </template>
   </body>
 </html>

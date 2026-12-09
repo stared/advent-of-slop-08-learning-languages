@@ -1,11 +1,11 @@
 import { celebrate, paint, paintWords, paintBackstage } from './art.ts';
 
 import { literal, ports } from './machine.ts';
-import { lessons, roles, sentenceGoals, evaluateLesson, showStack, adjacentLesson, addStamp, placementError } from './lessons.js';
+import { lessons, roles, sentenceGoals, evaluateLesson, showStack, addStamp, placementError } from './lessons.js';
 
 let level = 0;
 let lesson = lessons[0];
-let words = lesson.words;
+let words = [];
 let evaluation = null;
 let drawings = new Map();
 let folded = new Set();
@@ -117,7 +117,6 @@ function updateChecklist() {
   }
   advance.classList.toggle('complete', ready);
 }
-updateChecklist();
 let remark = '';
 const placed = screen.querySelector('.placed'),
   loose = screen.querySelector('.loose');
@@ -134,7 +133,6 @@ function drawThreads() {
 }
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let finished = false;
-let celebrating = false;
 const heading = screen.querySelector('h1');
 const gallery = screen.querySelector('.gallery');
 const stack = screen.querySelector('.stack');
@@ -167,8 +165,8 @@ function reject(message, target) {
   rejectionTimer = setTimeout(clearRejection, 3200);
 }
 function refreshTasks() {
-  if (!level) return;
-  if (finished || lesson.reflection) {
+  if (lesson.sentence) return;
+  if (finished || lesson.card) {
     advance.classList.remove('complete');
     return;
   }
@@ -188,49 +186,33 @@ function setLesson(next, restart) {
   if (restart) {
     history.clear();
     found.clear();
-  } else if (!finished && !lesson.reflection) {
+  } else if (lesson.words) {
     history.set(level, { order: [...order], tried, drawings, remark, scroll: gallery.scrollLeft });
   }
   const saved = history.get(next);
   level = next;
-  finished = level === lessons.length;
-  celebrating = finished && lessons.some((stage, i) => stage.target && history.get(i)?.tried.size);
-  lesson = lessons[level] ?? lessons[0];
-  words = finished ? [] : lesson.words ?? [];
+  lesson = lessons[level];
+  finished = !!lesson.finish;
+  words = lesson.words ?? [];
   order = saved?.order ?? opening();
   remark = saved?.remark ?? '';
   tried = saved?.tried ?? new Set();
   drawings = saved?.drawings ?? new Map();
   selectedRole = null;
   firstSeen.clear();
-  evaluation = level && !finished && !lesson.reflection ? evaluateLesson(lesson, order) : null;
+  evaluation = lesson.words && !lesson.sentence ? evaluateLesson(lesson, order) : null;
   started = performance.now();
   screen.classList.toggle('later', !!evaluation);
-  screen.classList.toggle('interlude', !!lesson.reflection);
-  const note = screen.querySelector('.reflection');
-  note.hidden = !lesson.reflection;
-  note.textContent = lesson.reflection ?? '';
-  if (lesson.illustration === 'stage') {
-    const scene = document.createElement('canvas');
-    scene.className = 'backstage';
-    scene.setAttribute('role', 'img');
-    scene.setAttribute('aria-label', 'A little magnet marked “verb” peeks around a theatre curtain at an empty spotlight.');
-    note.prepend(scene);
-  }
-  if (lesson.reflection && lessons[level - 1]?.drawing) {
-    const drawing = [...history.get(level - 1).drawings.values()].at(-1);
-    // Copy the player's actual stamp so the original stays on its gallery sheet.
-    const picture = drawing.cloneNode(false);
-    picture.getContext('2d').drawImage(drawing, 0, 0);
-    note.prepend(picture);
-  }
+  screen.classList.toggle('interlude', !!lesson.card);
+  const board = screen.querySelector('.story-board');
+  board.hidden = !lesson.card;
+  board.replaceChildren();
+  if (lesson.card) board.append(document.getElementById('card-' + lesson.card).content.cloneNode(true));
   screen.classList.toggle('finished', finished);
   screen.querySelector('.finish').hidden = !finished;
-  screen.querySelector('.finish p').hidden = !celebrating;
-  screen.querySelector('.scene').hidden = finished && !celebrating;
   screen.querySelector('.reset').textContent = evaluation && !lesson.drawing ? 'Put the magnets back' : 'Put the words back';
   checklist.hidden = finished;
-  checklist.setAttribute('aria-label', !level ? 'Sentence discoveries' : lesson.drawing ? 'Drawing tasks' : lesson.target ? 'Target expression' : 'Operations to try');
+  checklist.setAttribute('aria-label', lesson.sentence ? 'Sentence discoveries' : lesson.drawing ? 'Drawing tasks' : lesson.target ? 'Target expression' : 'Operations to try');
   gallery.hidden = !lesson.drawing;
   folded.clear();
   gallery.replaceChildren(...drawings.values());
@@ -238,7 +220,7 @@ function setLesson(next, restart) {
   if (evaluation) {
     checklist.replaceChildren();
     const goals = lesson.tasks?.map(task => [task.label, task.label]) ??
-      (lesson.target ? [[lesson.title, lesson.title]] :
+      (lesson.target ? [[lesson.expression, lesson.expression]] :
       [['+', 'Add two numbers'],
        ['−', 'Subtract two numbers'],
        ['×', 'Multiply two numbers']]);
@@ -249,7 +231,7 @@ function setLesson(next, restart) {
       checklist.append(row);
     }
   }
-  goalList.hidden = level !== 0;
+  goalList.hidden = !lesson.sentence;
   advance.hidden = finished;
   previous.hidden = !level;
   stack.hidden = !evaluation || lesson.drawing;
@@ -260,9 +242,9 @@ function setLesson(next, restart) {
   const columns = words.length > 7 ? 4 : 3;
   loose.style.setProperty('--bank-columns', columns);
   loose.style.setProperty('--bank-rows', Math.max(1, Math.ceil(words.length / columns)));
-  placed.setAttribute('aria-label', level ? 'Expression' : 'Sentence');
-  heading.textContent = finished ? (celebrating ? 'Congrats, you’ve learned Reverse Polish Notation.' : 'Play another round?') : lesson.target ? 'Can you build this expression?' : lesson.title;
-  if (!level) {
+  placed.setAttribute('aria-label', lesson.sentence ? 'Sentence' : 'Expression');
+  heading.textContent = lesson.title;
+  if (lesson.sentence) {
     updateChecklist();
   }
   refreshTasks();
@@ -301,24 +283,19 @@ async function go(next, restart = false) {
     door.inert = false;
   }
 }
-function hasDiscovery(index) {
-  if (!index) return found.size > 0;
-  const progress = index === level ? { drawings, tried } : history.get(index);
-  return !!(progress?.drawings.size || progress?.tried.size);
-}
 advance.addEventListener('click', () => {
-  if (!finished) go(adjacentLesson(level, 1, hasDiscovery));
+  if (!finished) go(level + 1);
 });
-previous.addEventListener('click', () => go(adjacentLesson(level, -1, hasDiscovery)));
+previous.addEventListener('click', () => go(level - 1));
 screen.querySelector('.restart').addEventListener('click', () => go(0, true));
 const firstSeen = new Map();
 function draw() {
   cancelAnimationFrame(animation);
-  if (lesson.illustration === 'stage') {
-    paintBackstage(screen.querySelector('.backstage'));
+  if (lesson.card) {
+    if (lesson.card === 'opening') paintWords(screen.querySelector('.opening-art'), ['Alex', 'an apple']);
+    if (lesson.card === 'languages') paintBackstage(screen.querySelector('.backstage'));
     return;
   }
-  if (lesson.reflection || (finished && !celebrating)) return;
   if (finished) {
     const t = reduced.matches ? 0 : (performance.now() - started) / 1000;
     celebrate(canvas, t);
@@ -404,14 +381,14 @@ function render() {
           continue;
         }
         const operand = evaluation?.frame.sockets.get(order.indexOf(w))?.[role]?.item;
-        const value = level ? order[operand?.end] : order[indices[role]];
+        const value = evaluation ? order[operand?.end] : order[indices[role]];
         const port = document.createElement('button');
         port.type = 'button';
         port.className = value ? 'role bound' : 'role';
         port.textContent = label;
         port.dataset.role = role;
         if (value) port.dataset.input = value;
-        port.disabled = role > 0 && (level
+        port.disabled = role > 0 && (evaluation
           ? !evaluation.frame.sockets.get(order.indexOf(w))?.[0]?.item
           : !order[indices[0]]);
         port.setAttribute(
@@ -434,7 +411,7 @@ function render() {
     piece.append(face);
     // Give words permanent homes; lifting one must not change its neighbours' coordinates.
     const home = words.indexOf(w);
-    if (!inSentence && level) {
+    if (!inSentence && evaluation) {
       const columns = words.length > 7 ? 4 : 3;
       piece.style.gridColumn = home % columns + 1;
       piece.style.gridRow = Math.floor(home / columns) + 1;
@@ -557,11 +534,11 @@ function changed() {
   selectedRole = null;
   started = performance.now();
   remark = '';
-  if (level) {
+  if (evaluation) {
     evaluation = evaluateLesson(lesson, order);
     remark = evaluation.message;
     if (evaluation.solved && !lesson.drawing) {
-      tried.add(lesson.target ? lesson.title : order.filter(Boolean).at(-1));
+      tried.add(lesson.target ? lesson.expression : order.filter(Boolean).at(-1));
       refreshTasks();
     }
     render();
@@ -580,16 +557,16 @@ function changed() {
   render();
 }
 function acceptsInput(operator, role, word) {
-  if (!level) return word !== 'ate';
+  if (lesson.sentence) return word !== 'ate';
   return ports(operator)[role]?.kind === literal(word, 0)?.kind;
 }
 function fillRole(word, role, operator) {
   const target = placed.querySelector(`[data-word="${operator}"] [data-role="${role}"]`);
   if (!acceptsInput(operator, role, word)) {
-    reject(level ? 'This socket takes a number.' : 'This socket takes a person or a thing.', target);
+    reject(evaluation ? 'This socket takes a number.' : 'This socket takes a person or a thing.', target);
     return;
   }
-  if (level) {
+  if (evaluation) {
     const operatorIndex = order.indexOf(operator);
     const sockets = evaluation.frame.sockets.get(operatorIndex);
     const input = sockets[role].item;
@@ -654,7 +631,7 @@ async function putWordsBack() {
   order = opening();
   remark = '';
   selectedRole = null;
-  if (level) evaluation = evaluateLesson(lesson, order);
+  if (evaluation) evaluation = evaluateLesson(lesson, order);
   render();
   if (!reduced.matches) {
     // Measure with the door closed so each word falls to its own resting spot.
@@ -799,7 +776,7 @@ screen.addEventListener('click', (e) => {
   screen.addEventListener('pointercancel', release);
   screen.addEventListener('lostpointercapture', release);
 }
-render();
+setLesson(0, true);
 new ResizeObserver(() => {
   sizeMagnets();
   draw();
