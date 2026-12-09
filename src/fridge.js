@@ -249,12 +249,16 @@ function setLesson(next, restart) {
   }
   refreshTasks();
   render();
-  heading.focus({preventScroll:true});
+}
+function focusLessonTitle() {
+  heading.focus({ preventScroll: true });
+  if (heading.getBoundingClientRect().top < 36) heading.scrollIntoView({ block: 'start' });
 }
 async function go(next, restart = false) {
   if (door.inert) return;
   if (reduced.matches) {
     setLesson(next, restart);
+    focusLessonTitle();
     return;
   }
   door.inert = true;
@@ -282,6 +286,7 @@ async function go(next, restart = false) {
     swing.cancel();
     door.inert = false;
   }
+  focusLessonTitle();
 }
 advance.addEventListener('click', () => {
   if (!finished) go(level + 1);

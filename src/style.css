@@ -10,21 +10,26 @@ body {
 }
 
 main {
-  width: min(100% - 32px, 465px);
-  margin: 46px auto 24px;
+  width: min(100% - 32px, 620px);
+  margin: 37px auto 24px;
 }
 
-h1 {
-  margin: 0 0 24px;
-  font: 650 clamp(25px, 4.4vw, 42px)/1.05 system-ui, sans-serif;
-  letter-spacing: -0.055em;
+.worktop h1 {
+  position: absolute;
+  top: 46px;
+  inset-inline: var(--door-left) var(--door-right);
+  margin: 0;
+  color: #233a32;
+  font: 650 clamp(25px, 4.4vw, 38px)/1.1 system-ui, sans-serif;
+  letter-spacing: -.045em;
+  text-wrap: balance;
+  scroll-margin-top: 42px;
 }
 
 .fridge {
   --word-width: 92px;
   --word-height: 80px;
   position: relative;
-  max-width: 440px;
   background: #485955;
   padding: 2px 3px 4px;
   border-radius: 17px 17px 8px 8px;
@@ -40,7 +45,11 @@ h1 {
 
 .worktop {
   position: relative;
-  padding: 68px 47px 16px 19px;
+  --door-left: 24px;
+  --door-right: 47px;
+  --play-top: 158px;
+  height: 780px;
+  padding: var(--play-top) var(--door-right) 16px var(--door-left);
   transform-origin: left center;
   border-radius: 15px 15px 6px 6px;
   background: linear-gradient(99deg, #90afa9, #c2d7cf 4%, #e0eae2 36%, #bdd5cb 91%, #9fbdb3);
@@ -269,7 +278,7 @@ span.role { display: grid; place-items: center; cursor: grab; pointer-events: no
 
 @media (max-width: 550px) {
   .fridge { --word-width: clamp(69px, 21vw, 90px); }
-  .worktop { padding: 68px 38px 12px 10px; }
+  .worktop { --door-left: 14px; --door-right: 38px; --play-top: 140px; }
   .worktop::before { right: 10px; }
   .scene { width: 100%; max-width: 125px; }
   .actor { height: 92px; }
@@ -277,11 +286,6 @@ span.role { display: grid; place-items: center; cursor: grab; pointer-events: no
 
 @media (max-width: 390px) {
   .notes { min-height: 216px; }
-}
-
-@media (min-width: 551px) and (max-height: 690px) {
-  main { margin-top: 32px; }
-  h1 { font-size: 32px; margin-bottom: 16px; }
 }
 
 .finished :is(.row, .comment, .reset, .threads) { visibility: hidden; }
@@ -296,11 +300,6 @@ span.role { display: grid; place-items: center; cursor: grab; pointer-events: no
   cursor: pointer;
 }
 
-/* The door and the space above it keep one footprint for the entire game. */
-main { width: min(100% - 32px, 620px); margin-top: 37px; }
-h1 { height: 2.1em; margin: 0 0 14px; display: flex; align-items: flex-end; }
-.fridge { max-width: none; }
-.worktop { height: 612px; }
 .notes { position: absolute; left: 47px; right: 24px; bottom: 54px; align-items: start; margin: 0; min-height: 144px; }
 .checklist-note { max-width: 225px; }
 .notes .scene { grid-column: 2; }
@@ -336,8 +335,7 @@ h1 { height: 2.1em; margin: 0 0 14px; display: flex; align-items: flex-end; }
 .stack { min-height: 98px; justify-content: center; flex-wrap: wrap; font: 28px Georgia, serif; }
 @media (max-width: 550px) {
   main { width: calc(100% - 24px); }
-  h1 { font-size: clamp(22px,5.3vw,29px); }
-  .worktop { height: 644px; }
+  .worktop { height: 796px; }
   .notes { left: 23px; right: 18px; bottom: 50px; min-height: 170px; }
   .loose, .later .loose { height: 213px; }
   .later .placed { gap: 5px; }
@@ -347,7 +345,7 @@ h1 { height: 2.1em; margin: 0 0 14px; display: flex; align-items: flex-end; }
 }
 @media (max-width: 390px) {
   .notes { min-height: 215px; }
-  .worktop { height: 696px; }
+  .worktop { height: 824px; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -414,7 +412,7 @@ h1 { height: 2.1em; margin: 0 0 14px; display: flex; align-items: flex-end; }
 .interlude :is(.row, .comment, .reset, .threads, .notes) { display: none; }
 .story-board {
   position: absolute;
-  inset: 52px 10% 55px;
+  inset: var(--play-top) 10% 55px;
   display: flex;
   flex-direction: column;
   align-items: center;
