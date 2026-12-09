@@ -1,7 +1,7 @@
 import { celebrate, paint, paintWords } from './art.ts';
 
 import { literal, ports } from './machine.ts';
-import { lessons, evaluateLesson, showStack, pebbles, addStamp, placementError } from './lessons.js';
+import { lessons, evaluateLesson, showStack, showExample, addStamp, placementError } from './lessons.js';
 
 let level = 0;
 let lesson = lessons[0];
@@ -79,7 +79,7 @@ function threadLayer(surface) {
 }
 
 const screen = document.getElementById('magnets');
-const opening = () => Array(lesson.slots).fill(null);
+const opening = () => Array(lesson.slots ?? 0).fill(null);
 let order = opening(),
   selectedRole = null,
   animation = 0,
@@ -152,7 +152,10 @@ function reject(message, target) {
   rejectionTimer = setTimeout(clearRejection, 3200);
 }
 function refreshTasks() {
-  if (finished) return;
+  if (finished || lesson.example) {
+    advance.classList.remove('complete');
+    return;
+  }
   if (level) {
     for (const row of checklist.children) {
       const done = tried.has(row.dataset.goal);
@@ -171,26 +174,28 @@ function setLesson(next, restart) {
   if (restart) {
     history.clear();
     found = new Set();
-  } else if (!finished) {
+  } else if (!finished && !lesson.example) {
     history.set(level, { order: [...order], tried, drawings, remark, scroll: gallery.scrollLeft });
   }
   const saved = history.get(next);
   level = next;
   finished = level === lessons.length;
   lesson = lessons[level] ?? lessons[0];
-  words = finished ? [] : lesson.words;
+  words = finished ? [] : lesson.words ?? [];
   order = saved?.order ?? opening();
   remark = saved?.remark ?? '';
   tried = saved?.tried ?? new Set();
   drawings = saved?.drawings ?? new Map();
   selectedRole = null;
   firstSeen.clear();
-  evaluation = level && !finished ? evaluateLesson(lesson, order) : null;
+  evaluation = level && !finished && !lesson.example ? evaluateLesson(lesson, order) : null;
   started = performance.now();
-  screen.classList.toggle('later', level > 0 && !finished);
+  screen.classList.toggle('later', !!evaluation);
+  screen.classList.toggle('interlude', !!lesson.example);
+  showExample(screen.querySelector('.example'), lesson.example);
   screen.classList.toggle('finished', finished);
   screen.querySelector('.finish').hidden = !finished;
-  screen.querySelector('.reset').textContent = level > 2 ? 'Put the magnets back' : 'Put the words back';
+  screen.querySelector('.reset').textContent = evaluation && !lesson.drawing ? 'Put the magnets back' : 'Put the words back';
   checklist.hidden = finished;
   checklist.setAttribute('aria-label', !level ? 'Sentence discoveries' : lesson.drawing ? 'Drawing tasks' : lesson.target ? 'Target expression' : 'Operations to try');
   gallery.hidden = !lesson.drawing;
@@ -201,9 +206,9 @@ function setLesson(next, restart) {
     checklist.replaceChildren();
     const goals = lesson.tasks?.map(task => [task.label, task.label]) ??
       (lesson.target ? [[lesson.title, lesson.title]] :
-      [['+', lesson.pebbles ? 'Add two piles' : 'Add two numbers'],
-       ['−', lesson.pebbles ? 'Subtract two piles' : 'Subtract two numbers'],
-       ['×', lesson.pebbles ? 'Multiply two piles' : 'Multiply two numbers']]);
+      [['+', 'Add two numbers'],
+       ['−', 'Subtract two numbers'],
+       ['×', 'Multiply two numbers']]);
     for (const [key,label] of goals) {
       const row = document.createElement('li');
       row.dataset.goal = key;
@@ -270,6 +275,7 @@ screen.querySelector('.restart').addEventListener('click', () => go(0, true));
 const firstSeen = new Map();
 function draw() {
   cancelAnimationFrame(animation);
+  if (lesson.example) return;
   if (finished) {
     const t = reduced.matches ? 0 : (performance.now() - started) / 1000;
     celebrate(canvas, t);
@@ -280,7 +286,7 @@ function draw() {
     return;
   }
   if (evaluation) {
-    if (!lesson.drawing) showStack(stack, evaluation.frame, lesson);
+    if (!lesson.drawing) showStack(stack, evaluation.frame);
     return;
   }
   if (order[0] === 'ate') {
@@ -331,7 +337,7 @@ function roles(board) {
   return [];
 }
 function sizeMagnets() {
-  if (!level || finished) return;
+  if (!evaluation) return;
   const columns = Math.max(lesson.slots, words.length > 7 ? 4 : 3);
   const width = Math.min(90, (loose.clientWidth - 5 * (columns - 1)) / columns);
   screen.style.setProperty('--tile-width', width + 'px');
@@ -388,10 +394,7 @@ function render() {
     face.type = 'button';
     face.className = 'word-face';
     face.setAttribute('aria-label', w);
-    if (lesson.pebbles && /^\d+$/.test(w)) {
-      face.append(pebbles(Number(w)));
-      face.setAttribute('aria-label', w + ' pebbles');
-    } else face.textContent = w;
+    face.textContent = w;
     piece.append(face);
     // Give words permanent homes; lifting one must not change its neighbours' coordinates.
     const home = words.indexOf(w);

@@ -1,4 +1,4 @@
-import { inspect, shades, textures } from './machine.ts';
+import { inspect } from './machine.ts';
 import { stamp } from './art.ts';
 
 const artWords = ['red', 'heart', 'blue', 'draw', 'circle', 'gold', 'hexagon'];
@@ -8,35 +8,19 @@ const basicDrawings = [
   { label: 'A red heart', matches: item => item.label === 'red heart' },
   { label: 'A blue circle', matches: item => item.label === 'blue circle' },
 ];
-const modifiedDrawings = [
-  { label: 'A bright heart', matches: item => item.picture.shape === 'heart' && item.shade === 'bright' },
-  { label: 'A jagged circle', matches: item => item.picture.shape === 'circle' && item.picture.jagged },
-  { label: 'A small dark hexagon', matches: item => item.picture.shape === 'hexagon' && item.picture.size < 1 && item.shade === 'dark' },
-];
 export const lessons = [
   { title: 'Can you rearrange this sentence?', words: ['Alex', 'ate', 'an apple'], slots: 3 },
-  { title: 'What can you draw?', prompt: 'From now on, the verb comes last.', words: artWords, slots: 3, drawing: true, tasks: basicDrawings },
-  { title: 'How could you change the drawing?', words: [...artWords, ...shades, ...textures], slots: 5, drawing: true, tasks: modifiedDrawings },
-  { title: 'What happens to the pebbles?', words: mathWords, slots: 3, pebbles: true },
-  { title: 'And with numbers?', words: mathWords, slots: 3 },
+  { title: 'From here on, the verb comes last.', example: [['gold', 'hexagon', 'draw']] },
+  { title: 'What can you draw?', words: artWords, slots: 3, drawing: true, tasks: basicDrawings },
+  { title: 'Put the sign after the numbers.', example: [['4', '1', '+']] },
+  { title: 'What can you make with 2 and 3?', words: mathWords, slots: 3 },
+  { title: 'Use the result in the next step.', example: [['4', '1', '+', '2', '×'], ['5', '2', '×']] },
   ...[
     ['(8 − 3) × 2', ['8', '×', '3', '−', '2'], ['8','3','−','2','×']],
     ['8 − (3 × 2)', ['8', '×', '3', '−', '2'], ['8','3','2','×','−']],
     ['(2 + 3) × (7 − 4)', ['2', '×', '3', '−', '7', '+', '4'], ['2','3','+','7','4','−','×']],
   ].map(([title, words, target]) => ({ title, words, target: inspect(target).stack[0].key, slots: words.length })),
 ];
-
-export function pebbles(n) {
-  const pile = document.createElement('span');
-  pile.className = 'pile';
-  pile.style.setProperty('--across', Math.max(1, Math.ceil(Math.sqrt(Math.abs(n)))));
-  pile.setAttribute('role', 'img');
-  pile.setAttribute('aria-label', n + ' pebbles');
-  if (n < 0) pile.classList.add('negative');
-  if (n === 0) pile.textContent = '∅';
-  for (let i = 0; i < Math.abs(n); i++) pile.append(document.createElement('i'));
-  return pile;
-}
 
 function shapeCard(item) {
   const c = document.createElement('canvas');
@@ -45,16 +29,31 @@ function shapeCard(item) {
   return c;
 }
 
-export function showStack(surface, frame, lesson) {
+export function showStack(surface, frame) {
   surface.replaceChildren();
   for (const item of frame.stack) {
-    if (lesson.pebbles) {
-      surface.append(pebbles(item.value));
-    } else {
-      const number = document.createElement('span');
-      number.textContent = item.value;
-      surface.append(number);
-    }
+    const number = document.createElement('span');
+    number.textContent = item.value;
+    surface.append(number);
+  }
+}
+
+// Each line is a step the player can read at their own pace.
+export function showExample(paper, lines) {
+  paper.replaceChildren();
+  paper.hidden = !lines;
+  if (!lines) return;
+  for (const words of lines) {
+    const line = document.createElement('div');
+    line.textContent = words.join('  ');
+    paper.append(line);
+  }
+  const result = inspect(lines.at(-1)).stack[0];
+  if (result.kind === 'picture') addStamp(paper, result);
+  else {
+    const answer = document.createElement('div');
+    answer.textContent = '= ' + result.value;
+    paper.append(answer);
   }
 }
 
