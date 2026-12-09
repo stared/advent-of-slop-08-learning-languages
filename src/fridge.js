@@ -49,7 +49,7 @@ function threadLayer(surface) {
     for (const [socket, word] of bounds.width ? pairs : []) {
       const key = socket.closest('[data-word]').dataset.word + ':' + socket.dataset.role + ':' + word.dataset.word;
       const a = socket.getBoundingClientRect(), b = word.getBoundingClientRect();
-      const x = a.left + a.width / 2 - bounds.left, y = a.top + 2 - bounds.top;
+      const x = a.left + a.width / 2 - bounds.left, y = a.top - bounds.top;
       const endX = b.left + b.width / 2 - bounds.left, endY = b.top + 4 - bounds.top;
       let thread = threads.get(key);
       if (!thread) {
@@ -61,9 +61,13 @@ function threadLayer(surface) {
         endPin.setAttribute('r', '2.7');
         group.append(path, startPin, endPin);
         layer.append(group);
-        thread = { group, path, startPin, endPin, start: performance.now(),
-          restLength: Math.hypot(endX - x, endY - y) + 2 };
+        thread = { group, path, startPin, endPin, start: performance.now() };
         threads.set(key, thread);
+      }
+      if (thread.restLength === undefined || !(socket.closest('.in-hand') || word.matches('.in-hand'))) {
+        // Leave just enough slack to hang above the socket lettering at rest.
+        const rise = Math.abs(endY - y);
+        thread.restLength = Math.hypot(endX - x, rise, rise / 3);
       }
       Object.assign(thread, { x, y, endX, endY });
       active.add(key);

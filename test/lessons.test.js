@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { lessons, sentenceGoals, placementError, evaluateLesson } from '../src/lessons.js';
+import { inspect, operations } from '../src/machine.ts';
 
 const [english, numbers, firstPuzzle, advanced, basic] = lessons.filter(lesson => lesson.words);
 
@@ -94,4 +95,13 @@ test('the arithmetic checklist respects operand order for subtraction', () => {
   assert.deepEqual(checked(['3', '2', '−']), ['3 − 2']);
   assert.deepEqual(checked(['2', '3', '−']), []);
   assert.deepEqual(checked(['3', '2', '×']), []);
+});
+
+test('arithmetic sockets read a then b in operand order', () => {
+  for (const operator of operations) {
+    const frame = inspect(['3', '2', operator]);
+    assert.deepEqual(frame.sockets.get(2).map(port => [port.label, port.item.value]), [
+      ['a', 3], ['b', 2],
+    ]);
+  }
 });

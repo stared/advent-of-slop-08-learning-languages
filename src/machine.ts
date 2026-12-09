@@ -47,8 +47,8 @@ export function ports(word: string): Port[] {
   if (textures.includes(word)) return [{ label: 'what?', kind: 'shape' }];
   if (operations.includes(word))
     return [
-      { label: 'first', kind: 'number' },
-      { label: 'second', kind: 'number' },
+      { label: 'a', kind: 'number' },
+      { label: 'b', kind: 'number' },
     ];
   return [];
 }
