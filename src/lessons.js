@@ -10,11 +10,11 @@ const basicDrawings = [
 ];
 export const lessons = [
   { title: 'Can you rearrange this sentence?', words: ['Alex', 'ate', 'an apple'], slots: 3 },
-  { title: 'From here on, the verb comes last.', example: [['gold', 'hexagon', 'draw']] },
-  { title: 'What can you draw?', words: artWords, slots: 3, drawing: true, tasks: basicDrawings },
-  { title: 'Put the sign after the numbers.', example: [['4', '1', '+']] },
+  { title: 'Words can go in different orders.', reflection: 'In German, the verb sometimes comes last. Let’s try that.' },
+  { title: 'What can you draw?', prompt: 'Put the verb last.', words: artWords, slots: 3, drawing: true, tasks: basicDrawings },
+  { title: 'Your drawing', reflection: '“Draw” used the color and shape that came before it.' },
   { title: 'What can you make with 2 and 3?', words: mathWords, slots: 3 },
-  { title: 'Use the result in the next step.', example: [['4', '1', '+', '2', '×'], ['5', '2', '×']] },
+  { title: 'Two numbers became one.', reflection: 'That result can be an input to another operation.' },
   ...[
     ['(8 − 3) × 2', ['8', '×', '3', '−', '2'], ['8','3','−','2','×']],
     ['8 − (3 × 2)', ['8', '×', '3', '−', '2'], ['8','3','2','×','−']],
@@ -38,23 +38,11 @@ export function showStack(surface, frame) {
   }
 }
 
-// Each line is a step the player can read at their own pace.
-export function showExample(paper, lines) {
-  paper.replaceChildren();
-  paper.hidden = !lines;
-  if (!lines) return;
-  for (const words of lines) {
-    const line = document.createElement('div');
-    line.textContent = words.join('  ');
-    paper.append(line);
-  }
-  const result = inspect(lines.at(-1)).stack[0];
-  if (result.kind === 'picture') addStamp(paper, result);
-  else {
-    const answer = document.createElement('div');
-    answer.textContent = '= ' + result.value;
-    paper.append(answer);
-  }
+// A player can skip an activity without being shown its discovery.
+export function adjacentLesson(current, direction, hasDiscovery) {
+  const next = current + direction;
+  if (lessons[next]?.reflection && !hasDiscovery(next - 1)) return next + direction;
+  return next;
 }
 
 export function addStamp(gallery, item) {

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lessons, placementError, evaluateLesson } from '../src/lessons.js';
+import { lessons, adjacentLesson, placementError, evaluateLesson } from '../src/lessons.js';
 
-const [english, basic, numbers, firstPuzzle] = lessons.filter(lesson => !lesson.example);
+const [english, basic, numbers, firstPuzzle] = lessons.filter(lesson => !lesson.reflection);
 
 function board(lesson, words) {
   return [...words, ...Array(lesson.slots - words.length).fill(null)];
@@ -47,14 +47,14 @@ test('only finished pictures count toward drawing goals', () => {
   assert.deepEqual(completed(['gold', 'hexagon']), []);
 });
 
-test('each new activity is introduced by a working example', () => {
-  const examples = lessons.filter(lesson => lesson.example);
-  assert.equal(examples.length, 3);
-  for (const { example } of examples) {
-    const results = example.map(words => evaluateLesson({}, words).frame);
-    assert.ok(results.every(frame => frame.done));
-    assert.deepEqual(results.map(frame => frame.stack[0].label), Array(results.length).fill(results[0].stack[0].label));
+test('a reflection follows a discovery and is skipped in either direction otherwise', () => {
+  for (const [i, lesson] of lessons.entries()) {
+    if (!lesson.reflection) continue;
+    const discovered = index => index === i - 1;
+    assert.equal(adjacentLesson(i - 1, 1, discovered), i);
+    assert.equal(adjacentLesson(i + 1, -1, discovered), i);
+    assert.equal(adjacentLesson(i - 1, 1, () => false), i + 1);
+    assert.equal(adjacentLesson(i + 1, -1, () => false), i - 1);
   }
-  assert.equal(numbers.words.includes('2'), true);
-  assert.ok(lessons.every(lesson => !lesson.words?.includes('bright')));
+  assert.equal(adjacentLesson(lessons.length - 1, 1, () => false), lessons.length);
 });

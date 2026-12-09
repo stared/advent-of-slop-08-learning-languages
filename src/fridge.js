@@ -1,7 +1,7 @@
 import { celebrate, paint, paintWords } from './art.ts';
 
 import { literal, ports } from './machine.ts';
-import { lessons, evaluateLesson, showStack, showExample, addStamp, placementError } from './lessons.js';
+import { lessons, evaluateLesson, showStack, adjacentLesson, addStamp, placementError } from './lessons.js';
 
 let level = 0;
 let lesson = lessons[0];
@@ -120,6 +120,7 @@ function drawThreads() {
 }
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let finished = false;
+let celebrating = false;
 const heading = screen.querySelector('h1');
 const gallery = screen.querySelector('.gallery');
 const stack = screen.querySelector('.stack');
@@ -152,7 +153,7 @@ function reject(message, target) {
   rejectionTimer = setTimeout(clearRejection, 3200);
 }
 function refreshTasks() {
-  if (finished || lesson.example) {
+  if (finished || lesson.reflection) {
     advance.classList.remove('complete');
     return;
   }
@@ -174,12 +175,13 @@ function setLesson(next, restart) {
   if (restart) {
     history.clear();
     found = new Set();
-  } else if (!finished && !lesson.example) {
+  } else if (!finished && !lesson.reflection) {
     history.set(level, { order: [...order], tried, drawings, remark, scroll: gallery.scrollLeft });
   }
   const saved = history.get(next);
   level = next;
   finished = level === lessons.length;
+  celebrating = finished && lessons.some((stage, i) => stage.target && history.get(i)?.tried.size);
   lesson = lessons[level] ?? lessons[0];
   words = finished ? [] : lesson.words ?? [];
   order = saved?.order ?? opening();
@@ -188,13 +190,24 @@ function setLesson(next, restart) {
   drawings = saved?.drawings ?? new Map();
   selectedRole = null;
   firstSeen.clear();
-  evaluation = level && !finished && !lesson.example ? evaluateLesson(lesson, order) : null;
+  evaluation = level && !finished && !lesson.reflection ? evaluateLesson(lesson, order) : null;
   started = performance.now();
   screen.classList.toggle('later', !!evaluation);
-  screen.classList.toggle('interlude', !!lesson.example);
-  showExample(screen.querySelector('.example'), lesson.example);
+  screen.classList.toggle('interlude', !!lesson.reflection);
+  const note = screen.querySelector('.reflection');
+  note.hidden = !lesson.reflection;
+  note.textContent = lesson.reflection ?? '';
+  if (lesson.reflection && lessons[level - 1]?.drawing) {
+    const drawing = [...history.get(level - 1).drawings.values()].at(-1);
+    // Copy the player's actual stamp so the original stays on its gallery sheet.
+    const picture = drawing.cloneNode(false);
+    picture.getContext('2d').drawImage(drawing, 0, 0);
+    note.prepend(picture);
+  }
   screen.classList.toggle('finished', finished);
   screen.querySelector('.finish').hidden = !finished;
+  screen.querySelector('.finish p').hidden = !celebrating;
+  screen.querySelector('.scene').hidden = finished && !celebrating;
   screen.querySelector('.reset').textContent = evaluation && !lesson.drawing ? 'Put the magnets back' : 'Put the words back';
   checklist.hidden = finished;
   checklist.setAttribute('aria-label', !level ? 'Sentence discoveries' : lesson.drawing ? 'Drawing tasks' : lesson.target ? 'Target expression' : 'Operations to try');
@@ -227,7 +240,7 @@ function setLesson(next, restart) {
   loose.style.setProperty('--bank-columns', columns);
   loose.style.setProperty('--bank-rows', Math.max(1, Math.ceil(words.length / columns)));
   placed.setAttribute('aria-label', level ? 'Expression' : 'Sentence');
-  heading.textContent = finished ? 'Congrats, you’ve learned Reverse Polish Notation.' : lesson.target ? 'Can you build this expression?' : lesson.title;
+  heading.textContent = finished ? (celebrating ? 'Congrats, you’ve learned Reverse Polish Notation.' : 'Play another round?') : lesson.target ? 'Can you build this expression?' : lesson.title;
   if (!level) {
     updateChecklist();
   }
@@ -267,15 +280,20 @@ async function go(next, restart = false) {
     door.inert = false;
   }
 }
+function hasDiscovery(index) {
+  if (!index) return found.size > 0;
+  const progress = index === level ? { drawings, tried } : history.get(index);
+  return !!(progress?.drawings.size || progress?.tried.size);
+}
 advance.addEventListener('click', () => {
-  if (!finished) go(level + 1);
+  if (!finished) go(adjacentLesson(level, 1, hasDiscovery));
 });
-previous.addEventListener('click', () => go(level - 1));
+previous.addEventListener('click', () => go(adjacentLesson(level, -1, hasDiscovery)));
 screen.querySelector('.restart').addEventListener('click', () => go(0, true));
 const firstSeen = new Map();
 function draw() {
   cancelAnimationFrame(animation);
-  if (lesson.example) return;
+  if (lesson.reflection || (finished && !celebrating)) return;
   if (finished) {
     const t = reduced.matches ? 0 : (performance.now() - started) / 1000;
     celebrate(canvas, t);

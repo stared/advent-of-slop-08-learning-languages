@@ -153,7 +153,7 @@ export function inspect(board: Board): Frame {
       blocked = true;
       frame.error =
         word === 'draw'
-          ? 'Put a color, then a shape, before “draw”.'
+          ? `“Draw” still needs ${holes.filter(port => !port.item).map(port => 'a ' + port.kind).join(' and ')}.`
           : operations.includes(word)
             ? `“${word}” needs two numbers before it.`
             : `“${word}” goes directly after a ${holes[0]?.kind}.`;
