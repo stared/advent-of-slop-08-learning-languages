@@ -47,9 +47,20 @@ test('only finished pictures count toward drawing goals', () => {
   assert.deepEqual(completed(['gold', 'hexagon']), []);
 });
 
-test('a reflection follows a discovery and is skipped in either direction otherwise', () => {
+test('the first Next always opens the verb-last screen before drawing', () => {
+  for (const hasDiscovery of [() => false, () => true]) {
+    const next = adjacentLesson(0, 1, hasDiscovery);
+    assert.match(lessons[next].reflection, /German/);
+    const drawing = adjacentLesson(next, 1, hasDiscovery);
+    assert.equal(lessons[drawing].drawing, true);
+    assert.equal(adjacentLesson(drawing, -1, hasDiscovery), next);
+    assert.equal(adjacentLesson(next, -1, hasDiscovery), 0);
+  }
+});
+
+test('drawing and number reflections follow a discovery and are skipped otherwise', () => {
   for (const [i, lesson] of lessons.entries()) {
-    if (!lesson.reflection) continue;
+    if (!lesson.requiresDiscovery) continue;
     const discovered = index => index === i - 1;
     assert.equal(adjacentLesson(i - 1, 1, discovered), i);
     assert.equal(adjacentLesson(i + 1, -1, discovered), i);
