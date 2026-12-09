@@ -483,11 +483,13 @@ span.role { display: grid; place-items: center; cursor: grab; pointer-events: no
 .calculator-stack .saved-label { grid-row: 1 / 4; }
 .calculator-stack .display-label { grid-row: 4; border-top: 1px solid #68716c; }
 .calculator-stack output:last-child { border-top: 1px solid #68716c; color: #fff3e8; }
-.calculator-keys { display: grid; grid-template-columns: 2fr 1fr; gap: 7px; margin-top: 9px; }
+.calculator-keys { display: grid; grid-template-columns: minmax(60px, 1fr) 1fr 1fr; gap: 7px; margin-top: 9px; }
 .calculator-keys button {
   min-height: 44px; background: #f4f1e9; color: #262e29; box-shadow: 0 2px 0 #161c18;
   border: 0; font: 650 15px/1 system-ui; cursor: pointer;
 }
+.restore-numbers { min-height: 44px; margin-top: 4px; background: none; border: 0; color: #254c36; font: 600 14px/1.2 system-ui; text-decoration: underline; cursor: pointer; }
+.restore-numbers:disabled { visibility: hidden; }
 .calculator-keys button:active { translate: 0 1px; }
 .calculator-keys button:disabled { color: #777e79; cursor: default; }
 .print-paper { text-align: left; }

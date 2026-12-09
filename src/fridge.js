@@ -9,7 +9,8 @@ let words = [];
 let evaluation = null;
 let drawings = new Map();
 let folded = new Set();
-let calculatorStack = [3];
+const initialNumbers = [4, 2, 3];
+let calculatorStack = [...initialNumbers];
 
 function threadLayer(surface) {
   const ns = 'http://www.w3.org/2000/svg';
@@ -192,7 +193,7 @@ function setLesson(next, restart) {
   if (restart) {
     history.clear();
     found.clear();
-    calculatorStack = [3];
+    calculatorStack = [...initialNumbers];
   } else if (lesson.words) {
     history.set(level, { order: [...order], tried, drawings, remark, scroll: gallery.scrollLeft });
   }
@@ -261,16 +262,22 @@ function showCalculator() {
     const n = calculatorStack[calculatorStack.length - rows.length + i];
     row.textContent = n === undefined ? '' : n >= 1e7 ? n.toExponential(3) : String(n);
   });
-  screen.querySelector('[data-calc="add"]').disabled = calculatorStack.length < 2;
+  for (const key of ['add', 'multiply']) {
+    screen.querySelector(`[data-calc="${key}"]`).disabled = calculatorStack.length < 2;
+  }
+  screen.querySelector('.restore-numbers').disabled = calculatorStack.length === initialNumbers.length
+    && initialNumbers.every((value, i) => value === calculatorStack[i]);
 }
 function pressCalculatorKey(key) {
-  if (key === 'enter') {
+  if (key === 'restore') {
+    calculatorStack = [...initialNumbers];
+  } else if (key === 'enter') {
     calculatorStack.push(calculatorStack.at(-1));
     if (calculatorStack.length > 4) calculatorStack.shift();
   } else {
     if (calculatorStack.length < 2) return;
-    const sum = calculatorStack.at(-1) + calculatorStack.at(-2);
-    calculatorStack.splice(-2, 2, sum);
+    const [a, b] = calculatorStack.slice(-2);
+    calculatorStack.splice(-2, 2, key === 'multiply' ? a * b : a + b);
   }
   showCalculator();
   if (!reduced.matches) {
@@ -284,9 +291,10 @@ document.addEventListener('keydown', event => {
   if (door.inert || lesson.card !== 'calculator' || event.altKey || event.ctrlKey || event.metaKey) return;
   if (event.composedPath().some(el => el instanceof HTMLElement && el.matches('button, a')) && event.key === 'Enter') return;
   if (event.target.closest('select')) return;
-  if (event.key === 'Enter' || event.key === '+') {
+  const key = { Enter: 'enter', '+': 'add', '*': 'multiply', '×': 'multiply' }[event.key];
+  if (key) {
     event.preventDefault();
-    pressCalculatorKey(event.key === 'Enter' ? 'enter' : 'add');
+    pressCalculatorKey(key);
   }
 });
 function focusLessonTitle() {
